@@ -12,14 +12,14 @@
   const REWARDS = {
     sudoku: d => pick({ easy: 5, medium: 10, hard: 20 }, d.difficulty, 'difficulty'),
     nonogram: d => pick({ s5: 3, s10: 10, s15: 20 }, d.size, 'size'),
-    gaterun: d => Math.min(60, 2 * count(d.stagesCleared)),
+    gaterun: d => (d.won === true ? 2 : 0),
     apple: d => Math.min(15, Math.floor(count(d.score) / 20)),
   };
 
   const PRICES = {
     sudoku: { hint: () => 15, mistake: () => 20 },
     nonogram: { hint: d => (d.size === 's5' ? 8 : 15), mistake: () => 20 },
-    gaterun: { continue: () => 30 },
+    gaterun: { double: () => 30 },
     apple: { time: () => 15 },
   };
 
