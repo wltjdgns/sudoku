@@ -23,6 +23,8 @@
     gaterun: d => (d.won === true ? 2 : 0),
     apple: d => Math.min(15, Math.floor(count(d.score) / 20)),
     pixelclear: d => (d.won === true ? 3 : 0),
+    colorstop: d => (d.won === true ? 3 : 0),
+    yarnpull: d => (d.won === true ? 3 : 0),
   };
 
   const PRICES = {
@@ -32,6 +34,8 @@
     gaterun: { double: () => 30 },
     apple: { time: () => 15 },
     pixelclear: { tray: () => 20, undo: () => 10 },
+    colorstop: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
+    yarnpull: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
   };
 
   const reward = (game, detail = {}) => pick(REWARDS, game, 'game')(detail);
