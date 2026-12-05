@@ -20,12 +20,23 @@ function RS_Header({ title, subtitle, onMain }) {
   );
 }
 
+function RS_Earned({ earned }) {
+  if (!earned) return <div style={RS_LINE}>코인 받는 중</div>;
+  return (
+    <div data-earned style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      {earned.lines.map(([label, n]) => <div key={label} style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-soft)' }}>{label} +{n}</div>)}
+      {earned.error && <div style={{ ...RS_LINE, color: 'var(--danger)' }}>코인을 저장하지 못했습니다.</div>}
+      <CoinPill />
+    </div>
+  );
+}
+
 function RS_Message({ children }) {
   return <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--ink-mute)', fontSize: 15 }}>{children}</div>;
 }
 
-function ResultScreen({ result, account, saved, best, onAgain, onMain }) {
-  const isBest = typeof best === 'number' && result.time <= best;
+function ResultScreen({ result, account, saved, best, earned, onAgain, onMain }) {
+  const isBest = !result.helped && typeof best === 'number' && result.time <= best;
   const label = DIFFICULTY_LABELS[result.difficulty];
 
   if (result.failed) {
@@ -62,7 +73,9 @@ function ResultScreen({ result, account, saved, best, onAgain, onMain }) {
         {saved === false && <div style={{ ...RS_LINE, color: 'var(--danger)' }}>기록을 저장하지 못했습니다.</div>}
         {typeof best === 'number' && <div style={RS_LINE}>{label} 최고 기록 {formatTime(best)}</div>}
         {account === 'guest' && <div style={RS_LINE}>게스트 기록은 이번 접속 동안만 남습니다.</div>}
+        {result.helped && <div data-helped style={RS_LINE}>도움을 써서 최고 기록에는 반영되지 않았습니다.</div>}
       </div>
+      <div style={{ ...RS_CARD, padding: '12px 20px', textAlign: 'center' }}><RS_Earned earned={earned} /></div>
       <PrimaryButton onClick={onAgain}>다시 하기</PrimaryButton>
       <PrimaryButton variant="secondary" onClick={onMain}>메인으로</PrimaryButton>
     </ScreenPage>
@@ -118,6 +131,14 @@ function MultiResultScreen({ room, userId, roomId, chat = [], displayName, onRem
   const isHost = room.host === userId;
   const ranked = RoomRules.rankPlayers(room.players);
   const me = ranked.find(p => p.uid === userId);
+  const winner = ranked.length >= 2 && ranked[0].uid === userId && ranked[0].status === 'finished';
+  const coinKey = roomId + ':' + room.startTime;
+  const [earned, setEarned] = React.useState(null);
+  React.useEffect(() => {
+    let alive = true;
+    grantCoins(coinKey, winner ? '대결 1등' : null, earnCoins(CoinRules.MATCH_WIN, 'sudoku-match-win')).then(e => alive && setEarned(e));
+    return () => { alive = false; };
+  }, [coinKey, winner]);
   const rematch = async () => {
     setBusy(true);
     try { await onRematch(); } finally { setBusy(false); }
@@ -132,6 +153,7 @@ function MultiResultScreen({ room, userId, roomId, chat = [], displayName, onRem
             <p style={{ ...RS_LINE, margin: '6px 0 0' }}>{DIFFICULTY_LABELS[room.config.difficulty]}{me ? ` · 내 순위 ${me.rank}위` : ''}</p>
           </div>
           <RoomStandings ranked={ranked} userId={userId} />
+          {earned && (earned.lines.length > 0 || earned.error) && <div style={{ ...RS_CARD, padding: '12px 20px', textAlign: 'center' }}><RS_Earned earned={earned} /></div>}
           {isHost
             ? <PrimaryButton onClick={rematch} disabled={busy}>다시 하기</PrimaryButton>
             : <p style={{ ...RS_LINE, textAlign: 'center', margin: '4px 0' }}>방장이 다시 시작하기를 기다리는 중</p>}

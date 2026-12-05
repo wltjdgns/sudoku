@@ -6,6 +6,7 @@ function App() {
   const [best, setBest] = React.useState(undefined);
   const [account, setAccount] = React.useState('none');
   const [saved, setSaved] = React.useState(undefined);
+  const [earned, setEarned] = React.useState(undefined);
   const [round, setRound] = React.useState(0);
   const [user, setUser] = React.useState(null);
   const [roomId, setRoomId] = React.useState(null);
@@ -14,14 +15,18 @@ function App() {
   const [lobbyNotice, setLobbyNotice] = React.useState('');
   const roomOffRef = React.useRef(null);
 
-  React.useEffect(() => FIREBASE_READY ? auth.onAuthStateChanged(async u => {
-    if (u && !u.isAnonymous) {
-      const name = await window.fetchUserNickname(u.uid);
-      setUser({ uid: u.uid, name, guest: false });
-    } else {
-      setUser(isGuest && currentUser ? { uid: currentUser.uid, name: currentUser.displayName, guest: true } : null);
-    }
-  }) : undefined, []);
+  React.useEffect(() => {
+    if (!FIREBASE_READY) { Coins.refresh(); return; }
+    return auth.onAuthStateChanged(async u => {
+      Coins.refresh();
+      if (u && !u.isAnonymous) {
+        const name = await window.fetchUserNickname(u.uid);
+        setUser({ uid: u.uid, name, guest: false });
+      } else {
+        setUser(isGuest && currentUser ? { uid: currentUser.uid, name: currentUser.displayName, guest: true } : null);
+      }
+    });
+  }, []);
 
   const leaveGuarded = screen === 'game' || !!roomId;
   React.useEffect(() => {
@@ -44,11 +49,13 @@ function App() {
       console.warn('익명 로그인 실패:', e.code || e.message);
     }
     currentUser = { uid, displayName: nickname };
+    Coins.refresh();
     setUser({ uid, name: nickname, guest: true });
   };
 
   const handleLogout = async () => {
     await window.logout();
+    Coins.refresh();
     setUser(null);
     setScreen('main');
   };
@@ -59,9 +66,14 @@ function App() {
     setAccount(who);
     setSaved(undefined);
     setBest(undefined);
+    setEarned(undefined);
     setScreen('result');
-    if (r.failed || who === 'none') return;
-    setSaved(await window.saveSudokuRecord(r.difficulty, r.time, r.mistakes));
+    if (r.failed) return;
+    const key = 'solo:' + round;
+    grantCoins(key, '완료', earnCoins(CoinRules.reward('sudoku', { difficulty: r.difficulty }), 'sudoku-clear'));
+    setEarned(await grantCoins(key, '오늘의 첫 판', claimDailyCoins));
+    if (who === 'none') return;
+    setSaved(await window.saveSudokuRecord(r.difficulty, r.time, r.mistakes, r.helped));
     const records = await window.fetchSudokuRecords();
     setBest(records && records[r.difficulty] ? records[r.difficulty].bestTime : null);
   };
@@ -105,7 +117,7 @@ function App() {
   } else if (screen === 'difficulty') {
     content = <DifficultyScreen onPick={startGame} onBack={toMain} />;
   } else if (screen === 'result' && result) {
-    content = <ResultScreen result={result} account={account} saved={saved} best={best} onAgain={() => startGame(result.difficulty)} onMain={toMain} />;
+    content = <ResultScreen result={result} account={account} saved={saved} best={best} earned={earned} onAgain={() => startGame(result.difficulty)} onMain={toMain} />;
   } else if (screen === 'records') {
     content = <RecordsScreen onMain={toMain} />;
   } else if (screen === 'lobby' && user && roomId && room) {

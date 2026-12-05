@@ -66,7 +66,7 @@ const SB_buttonBase = {
   color: 'var(--ink)', fontFamily: 'var(--font-body)', fontWeight: 700, cursor: 'pointer', padding: 0,
 };
 
-function NumberPad({ state, now, onDigit, onErase, onUndo, memo, onToggleMemo, layout = 'row', disabled: padOff = false }) {
+function NumberPad({ helps = [], state, now, onDigit, onErase, onUndo, memo, onToggleMemo, layout = 'row', disabled: padOff = false }) {
   const locked = SudokuGame.isLocked(state, now);
   const off = padOff || locked;
   const lockSec = Math.ceil(SudokuGame.lockRemainingMs(state, now) / 1000);
@@ -119,6 +119,16 @@ function NumberPad({ state, now, onDigit, onErase, onUndo, memo, onToggleMemo, l
           </button>
         ))}
       </div>
+      {helps.length > 0 && (
+        <div data-pad="helps" style={{ display: 'grid', gridTemplateColumns: `repeat(${helps.length}, 1fr)`, gap: 8 }}>
+          {helps.map(h => (
+            <button key={h.label} data-tool={h.label} disabled={off || h.disabled} onClick={h.onClick}
+              style={{ ...SB_buttonBase, ...disabledLook(off || h.disabled), fontSize: 15, padding: '0 6px' }}>
+              {h.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

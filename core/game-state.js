@@ -11,7 +11,7 @@
       notes: new Array(81).fill(0),
       wrong: new Array(81).fill(false),
       mistakes: 0, lockedUntil: 0, history: [],
-      startedAt, finishedAt: null, failedAt: null, rules,
+      startedAt, finishedAt: null, failedAt: null, rules, helped: false,
     };
   }
 
@@ -74,11 +74,30 @@
       return withChange(s, values, notes, wrong, extra);
     }
 
+    return placeCorrect(s, idx, values, notes, wrong, now, {});
+  }
+
+  function placeCorrect(s, idx, values, notes, wrong, now, extra) {
+    const digit = Number(s.solution[idx]);
+    values[idx] = digit;
     wrong[idx] = false;
     notes[idx] = 0;
-    for (let i = 0; i < 81; i++) if (isPeer(idx, i)) notes[i] &= ~bit;
-    const next = withChange(s, values, notes, wrong, {});
+    for (let i = 0; i < 81; i++) if (isPeer(idx, i)) notes[i] &= ~(1 << digit);
+    const next = withChange(s, values, notes, wrong, extra);
     return isComplete(next) ? { ...next, finishedAt: now } : next;
+  }
+
+  function revealCell(s, idx, now) {
+    if (blocked(s, now) || isFixed(s, idx)) return s;
+    const next = placeCorrect(s, idx, s.values.slice(), s.notes.slice(), s.wrong.slice(), now, { helped: true });
+    const keep = (arr, v) => { const a = arr.slice(); a[idx] = v; return a; };
+    const history = s.history.map(h => ({ values: keep(h.values, next.values[idx]), notes: keep(h.notes, 0), wrong: keep(h.wrong, false) }));
+    return { ...next, history };
+  }
+
+  function forgiveMistake(s) {
+    if (s.finishedAt !== null || isFailed(s) || s.mistakes === 0) return s;
+    return { ...s, mistakes: s.mistakes - 1, helped: true };
   }
 
   function erase(s, idx, now) {
@@ -95,7 +114,7 @@
     return { ...s, ...last, history: s.history.slice(0, -1) };
   }
 
-  const api = { LOCK_MS, SOLO_RULES, MATCH_RULES, isFailed, create, applyInput, erase, undo, isLocked, lockRemainingMs, progress, isComplete, remainingCount, elapsedSeconds };
+  const api = { LOCK_MS, SOLO_RULES, MATCH_RULES, isFailed, create, applyInput, erase, undo, revealCell, forgiveMistake, isLocked, lockRemainingMs, progress, isComplete, remainingCount, elapsedSeconds };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SudokuGame = api;
 })(typeof window !== 'undefined' ? window : globalThis);

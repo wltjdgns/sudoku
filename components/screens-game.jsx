@@ -61,6 +61,10 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   const boardAreaRef = React.useRef(null);
   const { isMobile, isShortScreen, isLandscape: horizontal, isWide } = breakpoint;
   const finishedRef = React.useRef(false);
+  const gameRef = React.useRef(null);
+  gameRef.current = game;
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => () => { mountedRef.current = false; }, []);
   const room = multi && multi.room;
   const userId = multi && multi.userId;
   const chat = (multi && multi.chat) || [];
@@ -70,6 +74,9 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   const [seenChatId, setSeenChatId] = React.useState(lastChatId);
   const [gaveUp, setGaveUp] = React.useState(false);
   const [toast, setToast] = React.useState(null);
+  const [spending, setSpending] = React.useState(false);
+  const spendingRef = React.useRef(false);
+  const coins = useCoins();
   const sentRef = React.useRef({ progress: 0, mistakes: 0 });
   const prevPlayersRef = React.useRef(room ? room.players : null);
 
@@ -95,7 +102,7 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
     if (!game || (game.finishedAt === null && !SudokuGame.isFailed(game)) || finishedRef.current) return;
     finishedRef.current = true;
     if (SudokuGame.isFailed(game)) {
-      onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.failedAt), mistakes: game.mistakes, difficulty, failed: true });
+      onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.failedAt), mistakes: game.mistakes, difficulty, failed: true, helped: game.helped });
       return;
     }
     if (multi) {
@@ -106,9 +113,11 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
         GS_savedMatches.add(key);
         window.saveSudokuRecord(difficulty, finishTime, game.mistakes);
       }
+      grantCoins(key, '완료', earnCoins(CoinRules.reward('sudoku', { difficulty }), 'sudoku-match-clear'));
+      grantCoins(key, '오늘의 첫 판', claimDailyCoins);
       return;
     }
-    onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.finishedAt), mistakes: game.mistakes, difficulty });
+    onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.finishedAt), mistakes: game.mistakes, difficulty, helped: game.helped });
   }, [game]);
 
   React.useEffect(() => {
@@ -166,11 +175,32 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   const myStatus = multi && room.players && room.players[userId] ? room.players[userId].status : null;
   const watching = !!multi && (GS_DONE[myStatus] || gaveUp || (game !== null && game.finishedAt !== null));
   const chatCoversBoard = chatShown && !chatSide;
-  const active = game !== null && pausedAt === null && !watching && !chatCoversBoard;
+  const active = game !== null && pausedAt === null && !watching && !chatCoversBoard && !spending;
   const act = fn => { if (active) setGame(s => fn(s, Date.now())); };
   const inputDigit = d => { if (selected != null) act((s, t) => SudokuGame.applyInput(s, selected, d, { memo, now: t })); };
   const eraseCell = () => { if (selected != null) act((s, t) => SudokuGame.erase(s, selected, t)); };
   const undoStep = () => act((s, t) => SudokuGame.undo(s, t));
+  const playing = game !== null && game.finishedAt === null && !SudokuGame.isFailed(game);
+  const buyHelp = async (item, apply) => {
+    if (!active || !playing || spendingRef.current) return;
+    spendingRef.current = true;
+    setSpending(true);
+    const price = CoinRules.price('sudoku', item);
+    try {
+      const { value: paid, ok } = await coinStatus(Coins.spend(price, 'sudoku-' + item));
+      if (!paid) {
+        if (!ok) setToast('코인을 쓰지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      const cur = gameRef.current;
+      const next = mountedRef.current ? apply(cur, Date.now()) : cur;
+      if (next === cur) Coins.earn(price, 'refund');
+      else setGame(next);
+    } finally {
+      spendingRef.current = false;
+      setSpending(false);
+    }
+  };
   const toggleMemo = () => { if (active && !SudokuGame.isLocked(game, Date.now())) setMemo(m => !m); };
 
   React.useEffect(() => {
@@ -218,6 +248,7 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   const chatIndex = chat.findIndex(m => m.id === seenChatId);
   const unread = chatShown ? 0 : chat.slice(chatIndex + 1).filter(m => m.userId !== userId).length;
   const multiButton = { ...GS_smallButton, padding: '0 10px' };
+  const hudButton = multi || compact ? multiButton : GS_smallButton;
 
   const chatPanel = style => (
     <RoomChat roomId={multi.roomId} userId={userId} displayName={multi.displayName} messages={chat}
@@ -271,14 +302,15 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   }
 
   const topBar = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: multi ? 6 : 8, flexWrap: 'wrap', flexShrink: 0 }}>
-      <span data-hud="time" style={{ fontFamily: 'var(--font-num)', fontWeight: 700, fontSize: compact ? 22 : 28, color: 'var(--ink)', minWidth: multi ? 0 : 64 }}>{GS_formatClock(elapsed)}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: multi || compact ? 6 : 8, flexWrap: 'wrap', flexShrink: 0 }}>
+      <span data-hud="time" style={{ fontFamily: 'var(--font-num)', fontWeight: 700, fontSize: compact ? 22 : 28, color: 'var(--ink)', minWidth: multi || compact ? 0 : 64 }}>{GS_formatClock(elapsed)}</span>
       <span data-hud="mistakes" style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 15, color: game.mistakes ? 'var(--danger)' : 'var(--ink-mute)' }}>실수 {game.mistakes}{game.rules.maxMistakes !== null ? `/${game.rules.maxMistakes}` : ''}</span>
       <span style={{ flex: 1 }} />
-      {!multi && <button style={GS_smallButton} onClick={pause} disabled={pausedAt !== null}>일시정지</button>}
+      {!multi && <CoinPill />}
+      {!multi && <button style={hudButton} onClick={pause} disabled={pausedAt !== null}>일시정지</button>}
       {chatToggle}
       {multi && <button style={multiButton} onClick={giveUp}>그만하기</button>}
-      <button style={multi ? multiButton : GS_smallButton} onClick={quit}>나가기</button>
+      <button style={hudButton} onClick={quit}>나가기</button>
     </div>
   );
 
@@ -298,8 +330,16 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
     </div>
   );
 
+  const hintPrice = CoinRules.price('sudoku', 'hint'), forgivePrice = CoinRules.price('sudoku', 'mistake');
+  const hintable = selected != null && game.puzzle[selected] === '0' && game.values[selected] !== Number(game.solution[selected]);
+  const helpOff = spending || !playing;
+  const helps = !multi && [
+    { label: `힌트 ${hintPrice}`, disabled: helpOff || !hintable || coins < hintPrice, onClick: () => { const i = selected; buyHelp('hint', (s, t) => SudokuGame.revealCell(s, i, t)); } },
+    { label: `실수 지우기 ${forgivePrice}`, disabled: helpOff || game.mistakes === 0 || coins < forgivePrice, onClick: () => buyHelp('mistake', s => SudokuGame.forgiveMistake(s)) },
+  ];
+
   const numberPad = (
-    <NumberPad
+    <NumberPad helps={helps || []}
       state={game} now={pausedAt ?? now} memo={memo} layout={horizontal ? 'grid' : 'row'} disabled={pausedAt !== null || chatCoversBoard}
       onDigit={inputDigit} onErase={eraseCell} onUndo={undoStep} onToggleMemo={toggleMemo}
     />
@@ -311,7 +351,7 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
       {horizontal ? (
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: pad * 2 }}>
           {boardArea}
-          <div style={{ width: 'min(340px, 45%)', flexShrink: 0, alignSelf: multi ? 'stretch' : 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: compact ? 10 : 20 }}>
+          <div style={{ width: multi ? 'min(340px, 45%)' : 'min(420px, 45%)', flexShrink: 0, alignSelf: multi ? 'stretch' : 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: compact ? 10 : 20 }}>
             {topBar}
             {deadlineLine}
             {multi && <GS_Opponents players={room.players} userId={userId} layout="list" />}

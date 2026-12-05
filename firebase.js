@@ -43,7 +43,7 @@ async function ensureUserDocument(user) {
     try {
         const userSnap = await userRef.get();
         if (!userSnap.exists) {
-            await userRef.set({ gameNickname: null });
+            await userRef.set({ gameNickname: null }, { merge: true });
         }
     } catch (e) {
         console.error("Error ensuring user document:", e);
@@ -111,18 +111,18 @@ window.logout = async () => {
     }
 };
 
-window.saveSudokuRecord = async (difficulty, time, mistakes) => {
+window.saveSudokuRecord = async (difficulty, time, mistakes, helped = false) => {
     if (!FIREBASE_READY) return false;
     try {
         if (!currentUser) return false;
         if (isGuest) {
-            guestSudokuRecords[difficulty] = SudokuRecords.merge(guestSudokuRecords[difficulty], time, mistakes);
+            guestSudokuRecords[difficulty] = SudokuRecords.merge(guestSudokuRecords[difficulty], time, mistakes, helped);
             return true;
         }
         const ref = db.collection('users').doc(currentUser.uid);
         const snap = await ref.get();
         const prev = snap.exists ? (snap.data().sudokuRecords || {})[difficulty] : undefined;
-        await ref.set({ sudokuRecords: { [difficulty]: SudokuRecords.merge(prev, time, mistakes) } }, { merge: true });
+        await ref.set({ sudokuRecords: { [difficulty]: SudokuRecords.merge(prev, time, mistakes, helped) } }, { merge: true });
         return true;
     } catch (e) {
         console.error("Failed to save sudoku record:", e);
