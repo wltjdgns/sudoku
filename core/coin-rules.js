@@ -19,15 +19,19 @@
   const REWARDS = {
     sudoku: sized({ 4: 2, 6: 5, 9: 10, 16: 25 }),
     nonogram: sized({ 5: 3, 10: 10, 15: 20, 20: 30 }),
+    slitherlink: sized({ 5: 3, 7: 6, 10: 12, 15: 25 }),
     gaterun: d => (d.won === true ? 2 : 0),
     apple: d => Math.min(15, Math.floor(count(d.score) / 20)),
+    pixelclear: d => (d.won === true ? 3 : 0),
   };
 
   const PRICES = {
     sudoku: { hint: () => 15, mistake: () => 20 },
     nonogram: { hint: d => num({ 5: 8, 10: 15, 15: 15, 20: 20 }, d.size, 'size'), mistake: () => 20 },
+    slitherlink: { hint: () => 15, mistake: () => 20 },
     gaterun: { double: () => 30 },
     apple: { time: () => 15 },
+    pixelclear: { tray: () => 20, undo: () => 10 },
   };
 
   const reward = (game, detail = {}) => pick(REWARDS, game, 'game')(detail);
