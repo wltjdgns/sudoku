@@ -11,12 +11,17 @@
     { id: 'mergedrop', name: '행성 합치기', path: '/mergedrop/', blurb: '떨어뜨려 같은 것끼리 합치기', soon: true },
   ];
 
-  var VARS = '--hub-surface:#ffffff;--hub-ink:#1c1c22;--hub-mute:#6a6a75;--hub-line:#e4e4ea;--hub-soft:#f3f3f6;--hub-accent:#2f63d6;';
-  var FONT = 'system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+  // 색과 모양은 페이지 :root 의 --hub-* 변수를 따른다. 정의하지 않은 변수는 아래 중립 값을 쓴다.
+  var THEME = {
+    backdrop: 'rgba(18,18,24,.55)', surface: '#ffffff', 'surface-alt': '#f3f3f6', text: '#1c1c22', 'text-mute': '#6a6a75',
+    line: '#e4e4ea', accent: '#2f63d6', 'accent-text': '#fff', 'button-bg': '#f3f3f6', 'button-text': '#1c1c22', radius: '12px',
+    font: 'system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',
+  };
+  function v(k) { return 'var(--hub-' + k + ',' + THEME[k] + ')'; }
   var SWALLOW = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'mousedown', 'mouseup', 'mousemove',
     'touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'contextmenu', 'wheel'];
   var ROW = 'display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:52px;box-sizing:border-box;padding:8px 16px;' +
-    'border-top:1px solid var(--hub-line);color:var(--hub-ink);text-decoration:none;';
+    'border-top:1px solid ' + v('line') + ';color:' + v('text') + ';text-decoration:none;';
 
   var state = null;
 
@@ -39,9 +44,9 @@
     var top = el('span', 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;font-weight:700;');
     top.appendChild(el('span', '', name));
     if (tag) top.appendChild(el('span', 'flex-shrink:0;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;' +
-      (dim ? 'background:var(--hub-soft);color:var(--hub-mute);' : 'background:var(--hub-accent);color:#fff;'), tag));
+      (dim ? 'background:' + v('surface-alt') + ';color:' + v('text-mute') + ';' : 'background:' + v('accent') + ';color:' + v('accent-text') + ';'), tag));
     r.appendChild(top);
-    if (blurb) r.appendChild(el('span', 'font-size:14px;color:var(--hub-mute);', blurb));
+    if (blurb) r.appendChild(el('span', 'font-size:14px;color:' + v('text-mute') + ';', blurb));
     return r;
   }
 
@@ -62,13 +67,13 @@
   function open() {
     if (state) { state.dialog.focus(); return; }
     var here = current();
-    var root = el('div', VARS + 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;' +
-      'padding:16px;box-sizing:border-box;background:rgba(18,18,24,.55);font:16px/1.4 ' + FONT + ';color:var(--hub-ink);');
+    var root = el('div', 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;' +
+      'padding:16px;box-sizing:border-box;background:' + v('backdrop') + ';font:16px/1.4 ' + v('font') + ';color:' + v('text') + ';');
     root.setAttribute('data-hub', '');
     root.setAttribute('data-nodrag', '');
     var dialog = el('div', 'display:flex;flex-direction:column;width:420px;max-width:100%;max-height:calc(100vh - 32px);' +
-      'max-height:calc(100dvh - 32px);overflow:hidden;box-sizing:border-box;background:var(--hub-surface);border-radius:12px;' +
-      'box-shadow:0 8px 24px rgba(0,0,0,.18);outline:none;text-align:left;');
+      'max-height:calc(100dvh - 32px);overflow:hidden;box-sizing:border-box;background:' + v('surface') + ';border-radius:' + v('radius') + ';' +
+      'box-shadow:0 0 0 1px var(--hub-line,transparent),0 8px 24px rgba(0,0,0,.18);outline:none;text-align:left;');
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'hub-title');
@@ -87,7 +92,7 @@
       show(C.balance());
       head.appendChild(coins);
       if (C.subscribe) unsubscribe = C.subscribe(show);
-      if (C.persistent && !C.persistent()) head.appendChild(el('p', 'margin:2px 0 0;font-size:13px;color:var(--hub-mute);', '로그인하면 코인이 저장됩니다'));
+      if (C.persistent && !C.persistent()) head.appendChild(el('p', 'margin:2px 0 0;font-size:13px;color:' + v('text-mute') + ';', '로그인하면 코인이 저장됩니다'));
     }
     dialog.appendChild(head);
 
@@ -106,9 +111,9 @@
     list.appendChild(home);
     dialog.appendChild(list);
 
-    var foot = el('div', 'padding:12px 16px 16px;border-top:1px solid var(--hub-line);');
-    var shut = el('button', 'display:block;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--hub-line);' +
-      'background:var(--hub-soft);color:var(--hub-ink);font:inherit;font-weight:600;cursor:pointer;', '닫기');
+    var foot = el('div', 'padding:12px 16px 16px;border-top:1px solid ' + v('line') + ';');
+    var shut = el('button', 'display:block;width:100%;min-height:48px;border-radius:' + v('radius') + ';border:1px solid ' + v('line') + ';' +
+      'background:' + v('button-bg') + ';color:' + v('button-text') + ';font:inherit;font-weight:600;cursor:pointer;', '닫기');
     shut.setAttribute('type', 'button');
     shut.setAttribute('data-hub-close', '');
     shut.addEventListener('click', close);

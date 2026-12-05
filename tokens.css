@@ -37,6 +37,20 @@
   --r-lg: 20px;
   --r-xl: 28px;
   --r-full: 999px;
+
+  /* 게임 허브 목록(hub.js) — 이 게임 색을 가리키는 --hub-* 변수, 새 색은 두지 않는다 */
+  --hub-backdrop:    color-mix(in srgb, var(--ink) 40%, transparent);
+  --hub-surface:     var(--paper);
+  --hub-surface-alt: var(--paper-warm);
+  --hub-text:        var(--ink);
+  --hub-text-mute:   var(--ink-mute);
+  --hub-line:        var(--hairline);
+  --hub-accent:      var(--accent);
+  --hub-accent-text: var(--paper);
+  --hub-button-bg:   var(--paper-warm);
+  --hub-button-text: var(--ink);
+  --hub-radius:      var(--r-md);
+  --hub-font:        var(--font-body);
 }
 
 /* Pretendard webfont */
