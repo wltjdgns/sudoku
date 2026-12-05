@@ -4,14 +4,15 @@
   const SOLO_RULES = { lockMs: 0, maxMistakes: 3 };
   const MATCH_RULES = { lockMs: LOCK_MS, maxMistakes: null };
 
-  const BOX = { 4: [2, 2], 6: [2, 3], 9: [3, 3] };
+  const Sudoku = typeof module !== 'undefined' && module.exports ? require('./sudoku.js') : root.Sudoku;
+  const BOX = Sudoku.BOX_DIMS;
 
   function create(puzzle, solution, startedAt, rules = MATCH_RULES) {
     const size = Math.round(Math.sqrt(puzzle.length));
     if (!BOX[size] || size * size !== puzzle.length || solution.length !== puzzle.length) throw new Error('bad board');
     return {
-      size, puzzle, solution,
-      values: Array.from(puzzle, Number),
+      size, puzzle, solution, answer: Array.from(solution, Sudoku.toValue),
+      values: Array.from(puzzle, Sudoku.toValue),
       notes: new Array(puzzle.length).fill(0),
       wrong: new Array(puzzle.length).fill(false),
       mistakes: 0, lockedUntil: 0, history: [],
@@ -21,8 +22,8 @@
 
   const isLocked = (s, now) => now < s.lockedUntil;
   const lockRemainingMs = (s, now) => Math.max(0, s.lockedUntil - now);
-  const isFixed = (s, i) => s.puzzle[i] !== '0' || s.values[i] === Number(s.solution[i]);
-  const isComplete = s => s.values.every((v, i) => v === Number(s.solution[i]));
+  const isFixed = (s, i) => s.puzzle[i] !== '0' || s.values[i] === s.answer[i];
+  const isComplete = s => s.values.every((v, i) => v === s.answer[i]);
   const isFailed = s => s.failedAt !== null;
   const blocked = (s, now) => s.finishedAt !== null || isFailed(s) || isLocked(s, now);
 
@@ -31,14 +32,14 @@
     for (let i = 0; i < s.values.length; i++) {
       if (s.puzzle[i] !== '0') continue;
       total++;
-      if (s.values[i] === Number(s.solution[i])) correct++;
+      if (s.values[i] === s.answer[i]) correct++;
     }
     return total === 0 ? 100 : Math.floor((100 * correct) / total);
   }
 
   function remainingCount(s, digit) {
     let placed = 0;
-    for (let i = 0; i < s.values.length; i++) if (s.values[i] === digit && s.values[i] === Number(s.solution[i])) placed++;
+    for (let i = 0; i < s.values.length; i++) if (s.values[i] === digit && s.answer[i] === digit) placed++;
     return s.size - placed;
   }
 
@@ -69,7 +70,7 @@
     }
 
     values[idx] = digit;
-    if (digit !== Number(s.solution[idx])) {
+    if (digit !== s.answer[idx]) {
       wrong[idx] = true;
       const mistakes = s.mistakes + 1;
       const { lockMs, maxMistakes } = s.rules;
@@ -83,7 +84,7 @@
   }
 
   function placeCorrect(s, idx, values, notes, wrong, now, extra) {
-    const digit = Number(s.solution[idx]);
+    const digit = s.answer[idx];
     values[idx] = digit;
     wrong[idx] = false;
     notes[idx] = 0;

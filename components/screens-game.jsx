@@ -211,7 +211,8 @@ function GameScreen({ size: soloSize = 9, level: soloLevel = 3, multi = null, on
   React.useEffect(() => {
     const onKey = e => {
       if (GS_isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key >= '1' && e.key <= '9') { if (Number(e.key) <= size) inputDigit(Number(e.key)); }
+      const typed = e.key.length === 1 ? Sudoku.toValue(e.key.toUpperCase()) : -1;
+      if (typed >= 1) { if (typed <= size) inputDigit(typed); }
       else if (GS_ARROWS[e.key]) { e.preventDefault(); if (active) setSelected(s => GS_moveSelection(size, s, e.key)); }
       else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); eraseCell(); }
       else if (e.code === 'KeyN') toggleMemo();
@@ -312,7 +313,7 @@ function GameScreen({ size: soloSize = 9, level: soloLevel = 3, multi = null, on
       <span data-hud="time" style={{ fontFamily: 'var(--font-num)', fontWeight: 700, fontSize: compact ? 22 : 28, color: 'var(--ink)', minWidth: multi || compact ? 0 : 64 }}>{GS_formatClock(elapsed)}</span>
       <span data-hud="mistakes" style={{ fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 15, color: game.mistakes ? 'var(--danger)' : 'var(--ink-mute)' }}>실수 {game.mistakes}{game.rules.maxMistakes !== null ? `/${game.rules.maxMistakes}` : ''}</span>
       <span style={{ flex: 1 }} />
-      {!multi && <CoinPill />}
+      {!multi && <CoinPill short={compact && size === 16} />}
       {!multi && <button style={hudButton} onClick={pause} disabled={pausedAt !== null}>일시정지</button>}
       {chatToggle}
       {multi && <button style={multiButton} onClick={giveUp}>그만하기</button>}
@@ -337,7 +338,7 @@ function GameScreen({ size: soloSize = 9, level: soloLevel = 3, multi = null, on
   );
 
   const hintPrice = CoinRules.price('sudoku', 'hint'), forgivePrice = CoinRules.price('sudoku', 'mistake');
-  const hintable = selected != null && game.puzzle[selected] === '0' && game.values[selected] !== Number(game.solution[selected]);
+  const hintable = selected != null && game.puzzle[selected] === '0' && game.values[selected] !== game.answer[selected];
   const helpOff = spending || !playing;
   const helps = !multi && [
     { label: `힌트 ${hintPrice}`, disabled: helpOff || !hintable || coins < hintPrice, onClick: () => { const i = selected; buyHelp('hint', (s, t) => SudokuGame.revealCell(s, i, t)); } },
@@ -347,6 +348,7 @@ function GameScreen({ size: soloSize = 9, level: soloLevel = 3, multi = null, on
   const numberPad = (
     <NumberPad helps={helps || []}
       state={game} now={pausedAt ?? now} memo={memo} layout={horizontal ? 'grid' : 'row'} disabled={pausedAt !== null || chatCoversBoard}
+      noteStrip={noteStripFor(game, selected, boardSize / size)} wideDigits={isShortScreen}
       onDigit={inputDigit} onErase={eraseCell} onUndo={undoStep} onToggleMemo={toggleMemo}
     />
   );

@@ -28,7 +28,7 @@
   }
 
   const LEGACY_LEVEL = { easy: 2, medium: 3, hard: 4 };
-  const SIZES = [4, 6, 9];
+  const { SIZES, SYMBOLS } = typeof module !== 'undefined' && module.exports ? require('./sudoku.js') : root.Sudoku;
 
   function roomConfig(config) {
     const c = config || {};
@@ -40,7 +40,10 @@
   function boardOk(b) {
     if (!b || typeof b.puzzle !== 'string' || typeof b.solution !== 'string') return false;
     const size = b.size === undefined ? 9 : b.size;
-    return SIZES.includes(size) && b.puzzle.length === size * size && b.solution.length === size * size;
+    if (!SIZES.includes(size)) return false;
+    const cells = new RegExp('^[' + SYMBOLS.slice(0, size + 1) + ']{' + size * size + '}$');
+    const filled = new RegExp('^[' + SYMBOLS.slice(1, size + 1) + ']{' + size * size + '}$');
+    return cells.test(b.puzzle) && filled.test(b.solution);
   }
 
   const api = { shouldFinishRoom, remainingSeconds, rankPlayers, roomConfig, boardOk };

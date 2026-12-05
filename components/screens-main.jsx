@@ -47,16 +47,16 @@ function useCoins() {
   return coins;
 }
 
-function CoinPill() {
+function CoinPill({ short = false }) {
   const coins = useCoins();
   return (
-    <span data-coins style={{
+    <span data-coins aria-label={`코인 ${coins}`} style={{
       display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0, padding: '3px 8px', borderRadius: 999,
       border: '1px solid var(--hairline)', background: 'var(--paper)', color: 'var(--ink)',
       fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 14, lineHeight: '20px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
     }}>
       <span style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--coin)', flexShrink: 0 }} />
-      코인 {coins}
+      {short ? coins : `코인 ${coins}`}
     </span>
   );
 }
@@ -205,6 +205,7 @@ function SizeLevelPicker({ size, level, onSize, onLevel }) {
   return (
     <>
       <ChoiceRow label="크기" name="size" options={Sudoku.SIZES.map(n => [n, sizeLabel(n)])} value={size} onChange={onSize} />
+      {size === 16 && window.innerWidth < 600 && <p data-big-hint style={{ ...MS_note, marginTop: -4 }}>큰 화면에서 하기를 권장합니다</p>}
       <ChoiceRow label="난이도" name="level" options={Sudoku.LEVELS.map(k => [k, Sudoku.LEVEL_LABELS[k]])} value={level} onChange={onLevel} />
       <p style={MS_note}>완료하면 코인 {CoinRules.reward('sudoku', { size, difficulty: level })}</p>
     </>

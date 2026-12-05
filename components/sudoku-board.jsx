@@ -1,4 +1,11 @@
 const SB_digits = n => Array.from({ length: n }, (_, k) => k + 1);
+const SB_NOTE_GRID = { 4: [2, 2], 6: [3, 2], 9: [3, 3], 16: [4, 4] };
+const SB_MIN_NOTE_CELL = 26;
+const SB_compactNotes = (n, cell) => n === 16 && cell < SB_MIN_NOTE_CELL;
+const SB_noteList = (n, notes) => SB_digits(n).filter(d => notes & (1 << d)).map(Sudoku.toSymbol);
+// 칸이 작아 메모를 칸 안에 못 쓰면 고른 칸의 메모를 숫자판 위 줄에 보여 준다(null이면 줄 없음).
+const SB_noteStrip = (state, selected, cell) => (!SB_compactNotes(state.size, cell) ? null
+  : selected == null || state.values[selected] ? '' : SB_noteList(state.size, state.notes[selected]).join(' '));
 const SB_boxOf = (n, i) => {
   const [br, bc] = SudokuGame.BOX[n];
   return Math.floor(Math.floor(i / n) / br) * (n / bc) + Math.floor((i % n) / bc);
@@ -32,15 +39,17 @@ function SB_Cell({ state, idx, selected, onSelect, cell }) {
       }}
     >
       {highlight > 0 && <div data-hl={highlight} style={{ position: 'absolute', inset: 0, background: 'var(--mark)', opacity: highlight, pointerEvents: 'none' }} />}
-      {value !== 0 ? <span style={{ position: 'relative' }}>{value}</span> : notes !== 0 && (
-        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: `repeat(${state.size === 4 ? 2 : 3}, 1fr)`, gridTemplateRows: `repeat(${state.size === 9 ? 3 : 2}, 1fr)` }}>
+      {value !== 0 ? <span style={{ position: 'relative' }}>{Sudoku.toSymbol(value)}</span> : notes !== 0 && (SB_compactNotes(state.size, cell) ? (
+        <span data-note-dot style={{ position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: '50%', background: 'var(--ink-mute)' }} />
+      ) : (
+        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: `repeat(${SB_NOTE_GRID[state.size][0]}, 1fr)`, gridTemplateRows: `repeat(${SB_NOTE_GRID[state.size][1]}, 1fr)` }}>
           {SB_digits(state.size).map(d => (
-            <span key={d} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.max(8, Math.floor(cell * 0.26)), fontWeight: 500, color: 'var(--ink-mute)' }}>
-              {notes & (1 << d) ? d : ''}
+            <span key={d} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: state.size === 16 ? Math.max(6, Math.floor(cell * 0.22)) : Math.max(8, Math.floor(cell * 0.26)), lineHeight: 1, fontWeight: 500, color: 'var(--ink-mute)' }}>
+              {notes & (1 << d) ? Sudoku.toSymbol(d) : ''}
             </span>
           ))}
         </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -73,11 +82,13 @@ const SB_buttonBase = {
   color: 'var(--ink)', fontFamily: 'var(--font-body)', fontWeight: 700, cursor: 'pointer', padding: 0,
 };
 
-function NumberPad({ helps = [], state, now, onDigit, onErase, onUndo, memo, onToggleMemo, layout = 'row', disabled: padOff = false }) {
+function NumberPad({ helps = [], state, now, onDigit, onErase, onUndo, memo, onToggleMemo, layout = 'row', disabled: padOff = false, noteStrip = null, wideDigits = false }) {
   const locked = SudokuGame.isLocked(state, now);
   const off = padOff || locked;
   const lockSec = Math.ceil(SudokuGame.lockRemainingMs(state, now) / 1000);
   const grid = layout === 'grid';
+  const big = state.size === 16;
+  const columns = big ? (grid && !wideDigits ? 4 : 8) : grid ? (state.size === 4 ? 2 : 3) : state.size;
   const disabledLook = disabled => disabled ? { opacity: 0.35, cursor: 'default' } : null;
   const tools = [
     { label: '메모', onClick: onToggleMemo, active: memo },
@@ -85,18 +96,24 @@ function NumberPad({ helps = [], state, now, onDigit, onErase, onUndo, memo, onT
     { label: '되돌리기', onClick: onUndo },
   ];
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: big ? 6 : 8, width: '100%' }}>
+      {noteStrip !== null && (
+        <div data-pad="notes" style={{ minHeight: 22, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, lineHeight: '22px', color: 'var(--ink-soft)', fontFamily: 'var(--font-num)', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+          <span style={{ fontFamily: 'var(--font-body)', color: 'var(--ink-mute)', flexShrink: 0 }}>메모</span>
+          <span style={{ letterSpacing: '0.12em', fontWeight: 700 }}>{noteStrip || '-'}</span>
+        </div>
+      )}
       <div style={{ position: 'relative' }}>
-        <div data-pad="digits" style={{ display: 'grid', gridTemplateColumns: `repeat(${grid ? (state.size === 4 ? 2 : 3) : state.size}, 1fr)`, gap: grid ? 8 : 4 }}>
+        <div data-pad="digits" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: grid && !big ? 8 : 4 }}>
           {SB_digits(state.size).map(d => {
             const left = SudokuGame.remainingCount(state, d);
             const disabled = off || left === 0;
             return (
               <button
                 key={d} data-digit={d} disabled={disabled} onClick={() => onDigit(d)}
-                style={{ ...SB_buttonBase, ...disabledLook(disabled), minWidth: 0, height: grid ? 'clamp(52px, 7.2vh, 64px)' : 56, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}
+                style={{ ...SB_buttonBase, ...disabledLook(disabled), minWidth: 0, height: big ? 44 : grid ? 'clamp(52px, 7.2vh, 64px)' : 56, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >
-                <span style={{ fontFamily: 'var(--font-num)', fontSize: grid ? 'clamp(22px, 3.4vh, 30px)' : 22, lineHeight: 1, color: 'var(--accent)' }}>{d}</span>
+                <span style={{ fontFamily: 'var(--font-num)', fontSize: big ? 19 : grid ? 'clamp(22px, 3.4vh, 30px)' : 22, lineHeight: 1, color: 'var(--accent)' }}>{Sudoku.toSymbol(d)}</span>
                 <span style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--ink-mute)' }}>{left}</span>
               </button>
             );
@@ -140,4 +157,4 @@ function NumberPad({ helps = [], state, now, onDigit, onErase, onUndo, memo, onT
   );
 }
 
-Object.assign(window, { SudokuBoard, NumberPad });
+Object.assign(window, { SudokuBoard, NumberPad, noteStripFor: SB_noteStrip });
