@@ -1,0 +1,126 @@
+const SB_rowOf = i => Math.floor(i / 9);
+const SB_boxOf = i => 3 * Math.floor(i / 27) + Math.floor((i % 9) / 3);
+const SB_noSelect = { touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' };
+
+function SB_highlight(state, idx, selected) {
+  if (selected == null) return 0;
+  if (idx === selected) return 0.26;
+  const v = state.values[selected];
+  if (v !== 0 && state.values[idx] === v) return 0.15;
+  const peer = SB_rowOf(idx) === SB_rowOf(selected) || idx % 9 === selected % 9 || SB_boxOf(idx) === SB_boxOf(selected);
+  return peer ? 0.07 : 0;
+}
+
+function SB_Cell({ state, idx, selected, onSelect, cell }) {
+  const value = state.values[idx];
+  const notes = state.notes[idx];
+  const given = state.puzzle[idx] !== '0';
+  const color = state.wrong[idx] ? 'var(--paper)' : given ? 'var(--ink)' : 'var(--accent)';
+  const highlight = SB_highlight(state, idx, selected);
+  return (
+    <div
+      data-idx={idx}
+      onClick={() => onSelect(idx)}
+      style={{
+        position: 'relative', background: state.wrong[idx] ? 'var(--danger)' : 'var(--paper)', color, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+        fontFamily: 'var(--font-num)', fontWeight: given ? 700 : 600, fontSize: Math.floor(cell * 0.6), lineHeight: 1,
+      }}
+    >
+      {highlight > 0 && <div data-hl={highlight} style={{ position: 'absolute', inset: 0, background: 'var(--mark)', opacity: highlight, pointerEvents: 'none' }} />}
+      {value !== 0 ? <span style={{ position: 'relative' }}>{value}</span> : notes !== 0 && (
+        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)' }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => (
+            <span key={d} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.max(8, Math.floor(cell * 0.26)), fontWeight: 500, color: 'var(--ink-mute)' }}>
+              {notes & (1 << d) ? d : ''}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SudokuBoard({ state, selected, onSelect, size }) {
+  const cell = size / 9;
+  const boxes = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  return (
+    <div style={{
+      ...SB_noSelect, width: size, height: size, boxSizing: 'border-box', padding: 2, gap: 2,
+      background: 'var(--ink)', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)',
+    }}>
+      {boxes.map(b => (
+        <div key={b} style={{ display: 'grid', gap: 1, background: 'var(--hairline)', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)', minWidth: 0, minHeight: 0 }}>
+          {boxes.map(k => {
+            const idx = (3 * Math.floor(b / 3) + Math.floor(k / 3)) * 9 + 3 * (b % 3) + (k % 3);
+            return <SB_Cell key={idx} state={state} idx={idx} selected={selected} onSelect={onSelect} cell={cell} />;
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const SB_buttonBase = {
+  ...SB_noSelect, minHeight: 44, borderRadius: 12, border: '1px solid var(--hairline)', background: 'var(--paper-warm)',
+  color: 'var(--ink)', fontFamily: 'var(--font-body)', fontWeight: 700, cursor: 'pointer', padding: 0,
+};
+
+function NumberPad({ state, now, onDigit, onErase, onUndo, memo, onToggleMemo, layout = 'row', disabled: padOff = false }) {
+  const locked = SudokuGame.isLocked(state, now);
+  const off = padOff || locked;
+  const lockSec = Math.ceil(SudokuGame.lockRemainingMs(state, now) / 1000);
+  const grid = layout === 'grid';
+  const disabledLook = disabled => disabled ? { opacity: 0.35, cursor: 'default' } : null;
+  const tools = [
+    { label: '메모', onClick: onToggleMemo, active: memo },
+    { label: '지우기', onClick: onErase },
+    { label: '되돌리기', onClick: onUndo },
+  ];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
+      <div style={{ position: 'relative' }}>
+        <div data-pad="digits" style={{ display: 'grid', gridTemplateColumns: `repeat(${grid ? 3 : 9}, 1fr)`, gap: grid ? 8 : 4 }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => {
+            const left = SudokuGame.remainingCount(state, d);
+            const disabled = off || left === 0;
+            return (
+              <button
+                key={d} data-digit={d} disabled={disabled} onClick={() => onDigit(d)}
+                style={{ ...SB_buttonBase, ...disabledLook(disabled), minWidth: 0, height: grid ? 'clamp(52px, 7.2vh, 64px)' : 56, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}
+              >
+                <span style={{ fontFamily: 'var(--font-num)', fontSize: grid ? 'clamp(22px, 3.4vh, 30px)' : 22, lineHeight: 1, color: 'var(--accent)' }}>{d}</span>
+                <span style={{ fontSize: 11, lineHeight: 1, fontWeight: 500, color: 'var(--ink-mute)' }}>{left}</span>
+              </button>
+            );
+          })}
+        </div>
+        {locked && (
+          <div data-pad="lock" style={{
+            position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 16, color: 'var(--danger)',
+          }}>
+            <span style={{ background: 'var(--paper)', border: '1px solid var(--danger)', borderRadius: 12, padding: '6px 12px' }}>
+              {lockSec}초 동안 입력이 잠겨요
+            </span>
+          </div>
+        )}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+        {tools.map(t => (
+          <button
+            key={t.label} data-tool={t.label} disabled={off} onClick={t.onClick}
+            style={{
+              ...SB_buttonBase, ...disabledLook(off), fontSize: 15,
+              ...(t.active ? { background: 'var(--mark)', color: 'var(--paper)', borderColor: 'var(--mark)' } : null),
+            }}
+          >
+            {t.label}{t.active ? ' 켜짐' : ''}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { SudokuBoard, NumberPad });
