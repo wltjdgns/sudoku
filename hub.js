@@ -7,8 +7,10 @@
     { id: 'slitherlink', name: '슬리더링크', path: '/slitherlink/', blurb: '선을 이어 하나의 고리 만들기' },
     { id: 'gaterun', name: '숫자 게이트 달리기', path: '/gaterun/', blurb: '게이트를 골라 무리 불리기' },
     { id: 'pixelclear', name: '픽셀 치우기', path: '/pixelclear/', blurb: '색 큐브 그림 치우기' },
-    { id: 'colorstop', name: '색깔 정류장', path: '/colorstop/', blurb: '색이 맞는 버스에 태우기' },
-    { id: 'mergedrop', name: '행성 합치기', path: '/mergedrop/', blurb: '떨어뜨려 같은 것끼리 합치기', soon: true },
+    { id: 'colorstop', name: '색깔 정류장', path: '/colorstop/', blurb: '색이 맞는 마차에 태우기' },
+    { id: 'mergedrop', name: '행성 합치기', path: '/mergedrop/', blurb: '떨어뜨려 같은 것끼리 합치기' },
+    { id: 'merge2048', name: '숫자 합치기', path: '/merge2048/', blurb: '같은 숫자를 밀어 합치기' },
+    { id: 'solitaire', name: '솔리테어', path: '/solitaire/', blurb: '모든 판이 풀리는 카드 놀이' },
   ];
 
   // 색과 모양은 페이지 :root 의 --hub-* 변수를 따른다. 정의하지 않은 변수는 아래 중립 값을 쓴다.

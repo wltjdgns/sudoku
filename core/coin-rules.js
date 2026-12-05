@@ -25,6 +25,9 @@
     pixelclear: d => (d.won === true ? 3 : 0),
     colorstop: d => (d.won === true ? 3 : 0),
     yarnpull: d => (d.won === true ? 3 : 0),
+    mergedrop: d => Math.min(20, Math.floor(count(d.score) / 100)),
+    merge2048: d => Math.min(20, Math.floor(count(d.score) / 500)),
+    solitaire: d => num({ 1: 10, 3: 15 }, d.draw, 'draw'),
   };
 
   const PRICES = {
@@ -36,6 +39,9 @@
     pixelclear: { tray: () => 20, undo: () => 10 },
     colorstop: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
     yarnpull: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
+    mergedrop: { shake: () => 15, clear: () => 25 },
+    merge2048: { undo: () => 10, clear: () => 25 },
+    solitaire: { hint: () => 5, rescue: () => 30 },
   };
 
   const reward = (game, detail = {}) => pick(REWARDS, game, 'game')(detail);
