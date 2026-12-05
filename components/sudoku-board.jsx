@@ -1,5 +1,8 @@
-const SB_rowOf = i => Math.floor(i / 9);
-const SB_boxOf = i => 3 * Math.floor(i / 27) + Math.floor((i % 9) / 3);
+const SB_digits = n => Array.from({ length: n }, (_, k) => k + 1);
+const SB_boxOf = (n, i) => {
+  const [br, bc] = SudokuGame.BOX[n];
+  return Math.floor(Math.floor(i / n) / br) * (n / bc) + Math.floor((i % n) / bc);
+};
 const SB_noSelect = { touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTapHighlightColor: 'transparent' };
 
 function SB_highlight(state, idx, selected) {
@@ -7,7 +10,8 @@ function SB_highlight(state, idx, selected) {
   if (idx === selected) return 0.26;
   const v = state.values[selected];
   if (v !== 0 && state.values[idx] === v) return 0.15;
-  const peer = SB_rowOf(idx) === SB_rowOf(selected) || idx % 9 === selected % 9 || SB_boxOf(idx) === SB_boxOf(selected);
+  const n = state.size;
+  const peer = Math.floor(idx / n) === Math.floor(selected / n) || idx % n === selected % n || SB_boxOf(n, idx) === SB_boxOf(n, selected);
   return peer ? 0.07 : 0;
 }
 
@@ -29,8 +33,8 @@ function SB_Cell({ state, idx, selected, onSelect, cell }) {
     >
       {highlight > 0 && <div data-hl={highlight} style={{ position: 'absolute', inset: 0, background: 'var(--mark)', opacity: highlight, pointerEvents: 'none' }} />}
       {value !== 0 ? <span style={{ position: 'relative' }}>{value}</span> : notes !== 0 && (
-        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)' }}>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => (
+        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: `repeat(${state.size === 4 ? 2 : 3}, 1fr)`, gridTemplateRows: `repeat(${state.size === 9 ? 3 : 2}, 1fr)` }}>
+          {SB_digits(state.size).map(d => (
             <span key={d} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.max(8, Math.floor(cell * 0.26)), fontWeight: 500, color: 'var(--ink-mute)' }}>
               {notes & (1 << d) ? d : ''}
             </span>
@@ -42,17 +46,20 @@ function SB_Cell({ state, idx, selected, onSelect, cell }) {
 }
 
 function SudokuBoard({ state, selected, onSelect, size }) {
-  const cell = size / 9;
-  const boxes = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const n = state.size;
+  const [br, bc] = SudokuGame.BOX[n];
+  const across = n / bc;
+  const cell = size / n;
+  const boxes = Array.from({ length: n }, (_, k) => k);
   return (
-    <div style={{
+    <div data-board={n} style={{
       ...SB_noSelect, width: size, height: size, boxSizing: 'border-box', padding: 2, gap: 2,
-      background: 'var(--ink)', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)',
+      background: 'var(--ink)', display: 'grid', gridTemplateColumns: `repeat(${across}, 1fr)`, gridTemplateRows: `repeat(${n / br}, 1fr)`,
     }}>
       {boxes.map(b => (
-        <div key={b} style={{ display: 'grid', gap: 1, background: 'var(--hairline)', gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(3, 1fr)', minWidth: 0, minHeight: 0 }}>
+        <div key={b} style={{ display: 'grid', gap: 1, background: 'var(--hairline)', gridTemplateColumns: `repeat(${bc}, 1fr)`, gridTemplateRows: `repeat(${br}, 1fr)`, minWidth: 0, minHeight: 0 }}>
           {boxes.map(k => {
-            const idx = (3 * Math.floor(b / 3) + Math.floor(k / 3)) * 9 + 3 * (b % 3) + (k % 3);
+            const idx = (br * Math.floor(b / across) + Math.floor(k / bc)) * n + bc * (b % across) + (k % bc);
             return <SB_Cell key={idx} state={state} idx={idx} selected={selected} onSelect={onSelect} cell={cell} />;
           })}
         </div>
@@ -80,8 +87,8 @@ function NumberPad({ helps = [], state, now, onDigit, onErase, onUndo, memo, onT
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
       <div style={{ position: 'relative' }}>
-        <div data-pad="digits" style={{ display: 'grid', gridTemplateColumns: `repeat(${grid ? 3 : 9}, 1fr)`, gap: grid ? 8 : 4 }}>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => {
+        <div data-pad="digits" style={{ display: 'grid', gridTemplateColumns: `repeat(${grid ? (state.size === 4 ? 2 : 3) : state.size}, 1fr)`, gap: grid ? 8 : 4 }}>
+          {SB_digits(state.size).map(d => {
             const left = SudokuGame.remainingCount(state, d);
             const disabled = off || left === 0;
             return (

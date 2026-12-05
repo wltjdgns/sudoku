@@ -9,16 +9,23 @@
     return table[key];
   };
 
+  const num = (table, key, what) => {
+    if (typeof key !== 'number') throw new Error('unknown ' + what + ': ' + key);
+    return pick(table, key, what);
+  };
+  const MULT = { 1: 0.5, 2: 0.75, 3: 1, 4: 1.5, 5: 2 };
+  const sized = bases => d => Math.max(1, Math.round(num(bases, d.size, 'size') * num(MULT, d.difficulty, 'difficulty')));
+
   const REWARDS = {
-    sudoku: d => pick({ easy: 5, medium: 10, hard: 20 }, d.difficulty, 'difficulty'),
-    nonogram: d => pick({ s5: 3, s10: 10, s15: 20 }, d.size, 'size'),
+    sudoku: sized({ 4: 2, 6: 5, 9: 10 }),
+    nonogram: sized({ 5: 3, 10: 10, 15: 20, 20: 30 }),
     gaterun: d => (d.won === true ? 2 : 0),
     apple: d => Math.min(15, Math.floor(count(d.score) / 20)),
   };
 
   const PRICES = {
     sudoku: { hint: () => 15, mistake: () => 20 },
-    nonogram: { hint: d => (d.size === 's5' ? 8 : 15), mistake: () => 20 },
+    nonogram: { hint: d => num({ 5: 8, 10: 15, 15: 15, 20: 20 }, d.size, 'size'), mistake: () => 20 },
     gaterun: { double: () => 30 },
     apple: { time: () => 15 },
   };

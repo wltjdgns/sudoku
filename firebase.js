@@ -111,18 +111,27 @@ window.logout = async () => {
     }
 };
 
-window.saveSudokuRecord = async (difficulty, time, mistakes, helped = false) => {
+// 기록 키는 "<크기>-<단계>". 예전 키(easy/medium/hard)는 읽을 때 옮기고, 다음 저장에서 같은 쓰기로 지운다.
+window.saveSudokuRecord = async ({ size, level }, time, mistakes, helped = false) => {
     if (!FIREBASE_READY) return false;
+    const k = SudokuRecords.key(size, level);
     try {
         if (!currentUser) return false;
         if (isGuest) {
-            guestSudokuRecords[difficulty] = SudokuRecords.merge(guestSudokuRecords[difficulty], time, mistakes, helped);
+            guestSudokuRecords[k] = SudokuRecords.merge(guestSudokuRecords[k], time, mistakes, helped);
             return true;
         }
         const ref = db.collection('users').doc(currentUser.uid);
         const snap = await ref.get();
-        const prev = snap.exists ? (snap.data().sudokuRecords || {})[difficulty] : undefined;
-        await ref.set({ sudokuRecords: { [difficulty]: SudokuRecords.merge(prev, time, mistakes, helped) } }, { merge: true });
+        const { records, legacy } = SudokuRecords.migrate(snap.exists ? snap.data().sudokuRecords : undefined);
+        const write = {};
+        for (const old of legacy) {
+            write[old] = firebase.firestore.FieldValue.delete();
+            const moved = SudokuRecords.LEGACY[old];
+            if (records[moved]) write[moved] = records[moved];
+        }
+        write[k] = SudokuRecords.merge(records[k], time, mistakes, helped);
+        await ref.set({ sudokuRecords: write }, { merge: true });
         return true;
     } catch (e) {
         console.error("Failed to save sudoku record:", e);
@@ -136,7 +145,7 @@ window.fetchSudokuRecords = async () => {
         if (!currentUser) return {};
         if (isGuest) return { ...guestSudokuRecords };
         const snap = await db.collection('users').doc(currentUser.uid).get();
-        return (snap.exists && snap.data().sudokuRecords) || {};
+        return SudokuRecords.migrate(snap.exists ? snap.data().sudokuRecords : undefined).records;
     } catch (e) {
         console.error("Failed to fetch sudoku records:", e);
         return null;

@@ -1,4 +1,3 @@
-const LB_DIFFS = [['easy', '쉬움'], ['medium', '보통'], ['hard', '어려움']];
 const LB_ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
 const LB_title = { fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 };
 const LB_note = { fontSize: 14, color: 'var(--ink-mute)', margin: 0, lineHeight: 1.5 };
@@ -162,7 +161,8 @@ function LobbyScreen({ user, notice = '', onJoined, onBack }) {
   const [title, setTitle] = React.useState('');
   const [isPublic, setIsPublic] = React.useState(true);
   const [password, setPassword] = React.useState('');
-  const [difficulty, setDifficulty] = React.useState('easy');
+  const [size, setSize] = React.useState(9);
+  const [level, setLevel] = React.useState(3);
   const [rooms, setRooms] = React.useState(null);
   const [prompt, setPrompt] = React.useState(null);
 
@@ -200,7 +200,7 @@ function LobbyScreen({ user, notice = '', onJoined, onBack }) {
     if (!isPublic && !pw) return setError('비공개 방은 비밀번호가 필요합니다.');
     run(async () => {
       try {
-        const { roomId } = await window.createRoom({ difficulty }, isPublic, user.uid, user.name, isPublic ? null : pw, title.trim() || `${user.name}의 방`);
+        const { roomId } = await window.createRoom({ size, difficulty: level }, isPublic, user.uid, user.name, isPublic ? null : pw, title.trim() || `${user.name}의 방`);
         onJoined(roomId);
       } catch (e) {
         setError(LB_errorText(e));
@@ -217,7 +217,7 @@ function LobbyScreen({ user, notice = '', onJoined, onBack }) {
           <span style={LB_label}>방 제목</span>
           <input style={LB_input} type="text" maxLength={30} placeholder={`${user.name}의 방`} value={title} onChange={e => setTitle(e.target.value)} />
         </div>
-        <LB_Segment label="난이도" options={LB_DIFFS} value={difficulty} onChange={setDifficulty} />
+        <SizeLevelPicker size={size} level={level} onSize={setSize} onLevel={setLevel} />
         <LB_Segment label="공개 여부" options={[[true, '공개'], [false, '비공개']]} value={isPublic} onChange={setIsPublic} />
         {!isPublic && (
           <div>
@@ -249,7 +249,7 @@ function LobbyScreen({ user, notice = '', onJoined, onBack }) {
                         <span style={{ ...LB_ellipsis, fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>{r.title || `${r.hostName}의 방`}</span>
                       </div>
                       <div style={{ ...LB_ellipsis, fontSize: 13, color: 'var(--ink-mute)', fontVariantNumeric: 'tabular-nums' }}>
-                        {r.roomId} · {DIFFICULTY_LABELS[r.config.difficulty] || '-'} · {r.playerCount}/10명 · 방장 {r.hostName}
+                        {r.roomId} · {roomLabel(r.config)} · {r.playerCount}/10명 · 방장 {r.hostName}
                       </div>
                     </div>
                     <button disabled={busy || full} onClick={() => join(r.roomId)} style={{
@@ -328,7 +328,8 @@ function WaitingRoom({ roomId, room, user, chat, breakpoint, onLeave }) {
         await new Promise(r => setTimeout(r, 1000));
       }
       if (!aliveRef.current || !canStart(latestRef.current)) return cancel('준비가 풀려 시작을 취소했습니다.');
-      await window.startMultiGame(roomId, Sudoku.generate(room.config.difficulty));
+      const { size, difficulty } = RoomRules.roomConfig(room.config);
+      await window.startMultiGame(roomId, await Sudoku.generateAsync(size, difficulty));
     } catch (e) {
       console.error('start failed:', e);
       cancel(e && e.userFacing ? e.message : '시작하지 못했습니다. 다시 눌러 주세요.');
@@ -345,7 +346,7 @@ function WaitingRoom({ roomId, room, user, chat, breakpoint, onLeave }) {
     <>
       <div>
         <h1 style={LB_title}>대기실</h1>
-        <p style={{ ...LB_note, ...LB_ellipsis, marginTop: 4 }}>{room.title || '대결 방'} · {DIFFICULTY_LABELS[room.config.difficulty]}</p>
+        <p style={{ ...LB_note, ...LB_ellipsis, marginTop: 4 }}>{room.title || '대결 방'} · {roomLabel(room.config)}</p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderRadius: 12, border: '1px solid var(--hairline)', background: 'var(--paper-warm)' }}>
         <div style={{ minWidth: 0 }}>

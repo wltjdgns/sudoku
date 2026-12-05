@@ -1,4 +1,6 @@
-const MS_DIFFICULTIES = [['easy', '쉬움'], ['medium', '보통'], ['hard', '어려움']];
+const sizeLabel = n => `${n}×${n}`;
+const comboLabel = (size, level) => `${sizeLabel(size)} · ${Sudoku.LEVEL_LABELS[level]}`;
+const roomLabel = config => { const c = RoomRules.roomConfig(config); return comboLabel(c.size, c.difficulty); };
 
 function PrimaryButton({ children, variant = 'primary', disabled = false, onClick }) {
   const styles = {
@@ -179,14 +181,47 @@ function MainScreen({ user, offline = false, onSolo, onMulti, onRecords, onLogin
   );
 }
 
-function DifficultyScreen({ onPick, onBack }) {
+function ChoiceRow({ label, options, value, onChange, name }) {
+  return (
+    <div>
+      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-soft)', marginBottom: 6, display: 'block' }}>{label}</span>
+      <div style={{ display: 'flex', gap: 6 }}>
+        {options.map(([v, text]) => {
+          const on = value === v;
+          return (
+            <button key={String(v)} data-choice={name} data-value={String(v)} aria-pressed={on} onClick={() => onChange(v)} style={{
+              flex: '1 1 0', minWidth: 0, minHeight: 44, padding: '4px 4px', borderRadius: 12, cursor: 'pointer',
+              fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 14, lineHeight: 1.2, wordBreak: 'keep-all',
+              background: on ? 'var(--ink)' : 'var(--paper)', color: on ? 'var(--paper)' : 'var(--ink)', border: `1px solid ${on ? 'var(--ink)' : 'var(--hairline)'}`,
+            }}>{text}</button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SizeLevelPicker({ size, level, onSize, onLevel }) {
+  return (
+    <>
+      <ChoiceRow label="크기" name="size" options={Sudoku.SIZES.map(n => [n, sizeLabel(n)])} value={size} onChange={onSize} />
+      <ChoiceRow label="난이도" name="level" options={Sudoku.LEVELS.map(k => [k, Sudoku.LEVEL_LABELS[k]])} value={level} onChange={onLevel} />
+      <p style={MS_note}>완료하면 코인 {CoinRules.reward('sudoku', { size, difficulty: level })}</p>
+    </>
+  );
+}
+
+function StartScreen({ pick, onStart, onBack }) {
+  const [size, setSize] = React.useState(pick.size);
+  const [level, setLevel] = React.useState(pick.level);
   return (
     <ScreenPage>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--ink)', textAlign: 'center', margin: '0 0 12px' }}>난이도</h1>
-      {MS_DIFFICULTIES.map(([d, label]) => <PrimaryButton key={d} variant="secondary" onClick={() => onPick(d)}>{label}</PrimaryButton>)}
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--ink)', textAlign: 'center', margin: 0 }}>혼자 하기</h1>
+      <SizeLevelPicker size={size} level={level} onSize={setSize} onLevel={setLevel} />
+      <PrimaryButton onClick={() => onStart({ size, level })}>시작</PrimaryButton>
       <PrimaryButton variant="ghost" onClick={onBack}>뒤로</PrimaryButton>
     </ScreenPage>
   );
 }
 
-Object.assign(window, { PrimaryButton, ScreenPage, MainScreen, CoinPill, useCoins, coinStatus, grantCoins, earnCoins, claimDailyCoins, DifficultyScreen, DIFFICULTY_LABELS: Object.fromEntries(MS_DIFFICULTIES) });
+Object.assign(window, { PrimaryButton, ScreenPage, MainScreen, CoinPill, useCoins, coinStatus, grantCoins, earnCoins, claimDailyCoins, StartScreen, SizeLevelPicker, ChoiceRow, sizeLabel, comboLabel, roomLabel });

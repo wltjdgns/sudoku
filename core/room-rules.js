@@ -27,7 +27,23 @@
     return list.map((p, i) => ({ ...p, rank: i + 1 }));
   }
 
-  const api = { shouldFinishRoom, remainingSeconds, rankPlayers };
+  const LEGACY_LEVEL = { easy: 2, medium: 3, hard: 4 };
+  const SIZES = [4, 6, 9];
+
+  function roomConfig(config) {
+    const c = config || {};
+    if (LEGACY_LEVEL[c.difficulty]) return { size: 9, difficulty: LEGACY_LEVEL[c.difficulty] };
+    if (SIZES.includes(c.size) && [1, 2, 3, 4, 5].includes(c.difficulty)) return { size: c.size, difficulty: c.difficulty };
+    return { size: 9, difficulty: 3 };
+  }
+
+  function boardOk(b) {
+    if (!b || typeof b.puzzle !== 'string' || typeof b.solution !== 'string') return false;
+    const size = b.size === undefined ? 9 : b.size;
+    return SIZES.includes(size) && b.puzzle.length === size * size && b.solution.length === size * size;
+  }
+
+  const api = { shouldFinishRoom, remainingSeconds, rankPlayers, roomConfig, boardOk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RoomRules = api;
 })(typeof window !== 'undefined' ? window : globalThis);

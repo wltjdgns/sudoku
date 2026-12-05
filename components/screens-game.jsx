@@ -1,14 +1,15 @@
 const GS_formatClock = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 const GS_isTyping = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-const GS_ARROWS = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
+const GS_ARROWS = { ArrowUp: true, ArrowDown: true, ArrowLeft: true, ArrowRight: true };
+const GS_MAX_CELL = 88;
 
-function GS_moveSelection(sel, key) {
-  if (sel == null) return 40;
-  const r = Math.floor(sel / 9), c = sel % 9;
-  if (key === 'ArrowUp') return r > 0 ? sel - 9 : sel;
-  if (key === 'ArrowDown') return r < 8 ? sel + 9 : sel;
+function GS_moveSelection(n, sel, key) {
+  if (sel == null) return Math.floor(n / 2) * (n + 1);
+  const r = Math.floor(sel / n), c = sel % n;
+  if (key === 'ArrowUp') return r > 0 ? sel - n : sel;
+  if (key === 'ArrowDown') return r < n - 1 ? sel + n : sel;
   if (key === 'ArrowLeft') return c > 0 ? sel - 1 : sel;
-  return c < 8 ? sel + 1 : sel;
+  return c < n - 1 ? sel + 1 : sel;
 }
 
 const GS_smallButton = {
@@ -51,7 +52,7 @@ function GS_Opponents({ players, userId, layout }) {
   );
 }
 
-function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) {
+function GameScreen({ size: soloSize = 9, level: soloLevel = 3, multi = null, onFinish, onQuit, breakpoint }) {
   const [game, setGame] = React.useState(null);
   const [selected, setSelected] = React.useState(null);
   const [memo, setMemo] = React.useState(false);
@@ -66,6 +67,10 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   const mountedRef = React.useRef(true);
   React.useEffect(() => () => { mountedRef.current = false; }, []);
   const room = multi && multi.room;
+  const badBoard = !!multi && !RoomRules.boardOk(room.boardData);
+  const matchConfig = multi && RoomRules.roomConfig(room.config);
+  const size = !multi ? soloSize : badBoard ? matchConfig.size : room.boardData.size || 9;
+  const level = multi ? matchConfig.difficulty : soloLevel;
   const userId = multi && multi.userId;
   const chat = (multi && multi.chat) || [];
   const lastChatId = chat.length ? chat[chat.length - 1].id : null;
@@ -82,15 +87,15 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
 
   React.useEffect(() => {
     if (multi) {
-      setGame(SudokuGame.create(room.boardData.puzzle, room.boardData.solution, room.startTime - window.getServerTimeOffset(), SudokuGame.MATCH_RULES));
+      if (!badBoard) setGame(SudokuGame.create(room.boardData.puzzle, room.boardData.solution, room.startTime - window.getServerTimeOffset(), SudokuGame.MATCH_RULES));
       return;
     }
-    const t = setTimeout(() => {
-      const { puzzle, solution } = Sudoku.generate(difficulty);
-      setGame(SudokuGame.create(puzzle, solution, Date.now(), SudokuGame.SOLO_RULES));
-    }, 0);
-    return () => clearTimeout(t);
-  }, [difficulty]);
+    let alive = true;
+    Sudoku.generateAsync(size, level).then(({ puzzle, solution }) => {
+      if (alive) setGame(SudokuGame.create(puzzle, solution, Date.now(), SudokuGame.SOLO_RULES));
+    });
+    return () => { alive = false; };
+  }, [size, level]);
 
   React.useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -102,7 +107,7 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
     if (!game || (game.finishedAt === null && !SudokuGame.isFailed(game)) || finishedRef.current) return;
     finishedRef.current = true;
     if (SudokuGame.isFailed(game)) {
-      onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.failedAt), mistakes: game.mistakes, difficulty, failed: true, helped: game.helped });
+      onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.failedAt), mistakes: game.mistakes, size, level, failed: true, helped: game.helped });
       return;
     }
     if (multi) {
@@ -111,13 +116,13 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
       const key = multi.roomId + ':' + room.startTime;
       if (!GS_savedMatches.has(key)) {
         GS_savedMatches.add(key);
-        window.saveSudokuRecord(difficulty, finishTime, game.mistakes);
+        window.saveSudokuRecord({ size, level }, finishTime, game.mistakes);
       }
-      grantCoins(key, '완료', earnCoins(CoinRules.reward('sudoku', { difficulty }), 'sudoku-match-clear'));
+      grantCoins(key, '완료', earnCoins(CoinRules.reward('sudoku', { size, difficulty: level }), 'sudoku-match-clear'));
       grantCoins(key, '오늘의 첫 판', claimDailyCoins);
       return;
     }
-    onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.finishedAt), mistakes: game.mistakes, difficulty, helped: game.helped });
+    onFinish && onFinish({ time: SudokuGame.elapsedSeconds(game, game.finishedAt), mistakes: game.mistakes, size, level, helped: game.helped });
   }, [game]);
 
   React.useEffect(() => {
@@ -125,7 +130,7 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
     if (!el) return;
     const update = () => {
       const r = el.getBoundingClientRect();
-      setBoardSize(Math.max(0, Math.floor(Math.min(r.width, r.height))));
+      setBoardSize(Math.max(0, Math.floor(Math.min(r.width, r.height, size * GS_MAX_CELL))));
     };
     update();
     const ro = new ResizeObserver(update);
@@ -206,8 +211,8 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
   React.useEffect(() => {
     const onKey = e => {
       if (GS_isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key >= '1' && e.key <= '9') inputDigit(Number(e.key));
-      else if (GS_ARROWS[e.key]) { e.preventDefault(); if (active) setSelected(s => GS_moveSelection(s, e.key)); }
+      if (e.key >= '1' && e.key <= '9') { if (Number(e.key) <= size) inputDigit(Number(e.key)); }
+      else if (GS_ARROWS[e.key]) { e.preventDefault(); if (active) setSelected(s => GS_moveSelection(size, s, e.key)); }
       else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); eraseCell(); }
       else if (e.code === 'KeyN') toggleMemo();
     };
@@ -237,8 +242,9 @@ function GameScreen({ difficulty, multi = null, onFinish, onQuit, breakpoint }) 
 
   if (!game) {
     return (
-      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-body)', fontSize: 18, color: 'var(--ink-mute)' }}>
-        퍼즐 만드는 중
+      <div data-loading style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-body)', fontSize: 18, color: 'var(--ink-mute)' }}>
+        {badBoard ? '판 정보를 읽지 못했습니다.' : `${comboLabel(size, level)} 퍼즐 만드는 중`}
+        <div style={{ width: 200 }}><PrimaryButton variant="ghost" onClick={() => onQuit && onQuit()}>나가기</PrimaryButton></div>
       </div>
     );
   }

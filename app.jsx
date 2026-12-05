@@ -1,7 +1,7 @@
 function App() {
   const breakpoint = useBreakpoint();
   const [screen, setScreen] = React.useState('main');
-  const [difficulty, setDifficulty] = React.useState('easy');
+  const [pick, setPick] = React.useState({ size: 9, level: 3 });
   const [result, setResult] = React.useState(null);
   const [best, setBest] = React.useState(undefined);
   const [account, setAccount] = React.useState('none');
@@ -36,7 +36,7 @@ function App() {
     return () => window.removeEventListener('beforeunload', confirmLeave);
   }, [leaveGuarded]);
 
-  const startGame = d => { setDifficulty(d); setRound(r => r + 1); setScreen('game'); };
+  const startGame = p => { setPick(p); setRound(r => r + 1); setScreen('game'); };
 
   const handleGuest = async name => {
     const nickname = name?.trim() || '게스트' + Math.floor(Math.random() * 9000 + 1000);
@@ -70,12 +70,13 @@ function App() {
     setScreen('result');
     if (r.failed) return;
     const key = 'solo:' + round;
-    grantCoins(key, '완료', earnCoins(CoinRules.reward('sudoku', { difficulty: r.difficulty }), 'sudoku-clear'));
+    grantCoins(key, '완료', earnCoins(CoinRules.reward('sudoku', { size: r.size, difficulty: r.level }), 'sudoku-clear'));
     setEarned(await grantCoins(key, '오늘의 첫 판', claimDailyCoins));
     if (who === 'none') return;
-    setSaved(await window.saveSudokuRecord(r.difficulty, r.time, r.mistakes, r.helped));
+    setSaved(await window.saveSudokuRecord({ size: r.size, level: r.level }, r.time, r.mistakes, r.helped));
     const records = await window.fetchSudokuRecords();
-    setBest(records && records[r.difficulty] ? records[r.difficulty].bestTime : null);
+    const mine = records && records[SudokuRecords.key(r.size, r.level)];
+    setBest(mine ? mine.bestTime : null);
   };
 
   const toMain = () => setScreen('main');
@@ -113,18 +114,18 @@ function App() {
 
   let content;
   if (screen === 'game') {
-    content = <GameScreen key={round} difficulty={difficulty} breakpoint={breakpoint} onFinish={handleFinish} onQuit={toMain} />;
-  } else if (screen === 'difficulty') {
-    content = <DifficultyScreen onPick={startGame} onBack={toMain} />;
+    content = <GameScreen key={round} size={pick.size} level={pick.level} breakpoint={breakpoint} onFinish={handleFinish} onQuit={toMain} />;
+  } else if (screen === 'start') {
+    content = <StartScreen pick={pick} onStart={startGame} onBack={toMain} />;
   } else if (screen === 'result' && result) {
-    content = <ResultScreen result={result} account={account} saved={saved} best={best} earned={earned} onAgain={() => startGame(result.difficulty)} onMain={toMain} />;
+    content = <ResultScreen result={result} account={account} saved={saved} best={best} earned={earned} onAgain={() => startGame({ size: result.size, level: result.level })} onMain={toMain} />;
   } else if (screen === 'records') {
     content = <RecordsScreen onMain={toMain} />;
   } else if (screen === 'lobby' && user && roomId && room) {
     const leave = () => exitRoom('');
     if (room.status === 'playing' && room.boardData && room.startTime) {
       content = (
-        <GameScreen key={roomId} difficulty={room.config.difficulty} breakpoint={breakpoint} onQuit={leave}
+        <GameScreen key={roomId} breakpoint={breakpoint} onQuit={leave}
           multi={{ roomId, userId: user.uid, room, chat, displayName: user.name }} />
       );
     } else if (room.status === 'finished') {
@@ -141,7 +142,7 @@ function App() {
       <MainScreen
         user={user}
         offline={!FIREBASE_READY}
-        onSolo={() => setScreen('difficulty')}
+        onSolo={() => setScreen('start')}
         onMulti={() => setScreen('lobby')}
         onRecords={() => setScreen('records')}
         onLogin={() => window.login()}

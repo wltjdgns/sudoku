@@ -4,12 +4,16 @@
   const SOLO_RULES = { lockMs: 0, maxMistakes: 3 };
   const MATCH_RULES = { lockMs: LOCK_MS, maxMistakes: null };
 
+  const BOX = { 4: [2, 2], 6: [2, 3], 9: [3, 3] };
+
   function create(puzzle, solution, startedAt, rules = MATCH_RULES) {
+    const size = Math.round(Math.sqrt(puzzle.length));
+    if (!BOX[size] || size * size !== puzzle.length || solution.length !== puzzle.length) throw new Error('bad board');
     return {
-      puzzle, solution,
+      size, puzzle, solution,
       values: Array.from(puzzle, Number),
-      notes: new Array(81).fill(0),
-      wrong: new Array(81).fill(false),
+      notes: new Array(puzzle.length).fill(0),
+      wrong: new Array(puzzle.length).fill(false),
       mistakes: 0, lockedUntil: 0, history: [],
       startedAt, finishedAt: null, failedAt: null, rules, helped: false,
     };
@@ -24,7 +28,7 @@
 
   function progress(s) {
     let total = 0, correct = 0;
-    for (let i = 0; i < 81; i++) {
+    for (let i = 0; i < s.values.length; i++) {
       if (s.puzzle[i] !== '0') continue;
       total++;
       if (s.values[i] === Number(s.solution[i])) correct++;
@@ -34,11 +38,11 @@
 
   function remainingCount(s, digit) {
     let placed = 0;
-    for (let i = 0; i < 81; i++) if (s.values[i] === digit && s.values[i] === Number(s.solution[i])) placed++;
-    return 9 - placed;
+    for (let i = 0; i < s.values.length; i++) if (s.values[i] === digit && s.values[i] === Number(s.solution[i])) placed++;
+    return s.size - placed;
   }
 
-  const elapsedSeconds = (s, now) => Math.floor(((s.finishedAt ?? s.failedAt ?? now) - s.startedAt) / 1000);
+  const elapsedSeconds = (s, now) => Math.max(0, Math.floor(((s.finishedAt ?? s.failedAt ?? now) - s.startedAt) / 1000));
 
   const snapshot = s => ({ values: s.values, notes: s.notes, wrong: s.wrong });
 
@@ -46,9 +50,10 @@
     return { ...s, ...extra, values, notes, wrong, history: [...s.history, snapshot(s)] };
   }
 
-  function isPeer(a, b) {
-    const ra = Math.floor(a / 9), ca = a % 9, rb = Math.floor(b / 9), cb = b % 9;
-    return ra === rb || ca === cb || (Math.floor(ra / 3) === Math.floor(rb / 3) && Math.floor(ca / 3) === Math.floor(cb / 3));
+  function isPeer(n, a, b) {
+    const [br, bc] = BOX[n];
+    const ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n;
+    return ra === rb || ca === cb || (Math.floor(ra / br) === Math.floor(rb / br) && Math.floor(ca / bc) === Math.floor(cb / bc));
   }
 
   function applyInput(s, idx, digit, { memo, now }) {
@@ -82,7 +87,7 @@
     values[idx] = digit;
     wrong[idx] = false;
     notes[idx] = 0;
-    for (let i = 0; i < 81; i++) if (isPeer(idx, i)) notes[i] &= ~(1 << digit);
+    for (let i = 0; i < notes.length; i++) if (isPeer(s.size, idx, i)) notes[i] &= ~(1 << digit);
     const next = withChange(s, values, notes, wrong, extra);
     return isComplete(next) ? { ...next, finishedAt: now } : next;
   }
@@ -114,7 +119,7 @@
     return { ...s, ...last, history: s.history.slice(0, -1) };
   }
 
-  const api = { LOCK_MS, SOLO_RULES, MATCH_RULES, isFailed, create, applyInput, erase, undo, revealCell, forgiveMistake, isLocked, lockRemainingMs, progress, isComplete, remainingCount, elapsedSeconds };
+  const api = { BOX, LOCK_MS, SOLO_RULES, MATCH_RULES, isFailed, create, applyInput, erase, undo, revealCell, forgiveMistake, isLocked, lockRemainingMs, progress, isComplete, remainingCount, elapsedSeconds };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SudokuGame = api;
 })(typeof window !== 'undefined' ? window : globalThis);

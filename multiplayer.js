@@ -28,7 +28,7 @@ window.getServerTimeOffset = () => MP_serverOffset;
 window.createRoom = async function (config, isPublic, userId, displayName, password, title) {
   const roomId = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
   await MP_ref(roomId).set({
-    host: userId, status: 'waiting', config: { difficulty: config.difficulty }, startTime: null,
+    host: userId, status: 'waiting', config: RoomRules.roomConfig(config), startTime: null,
     isPublic: !!isPublic, boardData: null, password: password || null, title: title || null,
     deadlineAt: null, players: { [userId]: MP_newPlayer(displayName) },
   });
@@ -147,11 +147,12 @@ function MP_updatePlayers(roomId, fields, minPlayers = 0) {
   });
 }
 
-window.startMultiGame = async function (roomId, { puzzle, solution }) {
+window.startMultiGame = async function (roomId, { size, puzzle, solution }) {
+  if (!RoomRules.boardOk({ size, puzzle, solution })) throw MP_fail('판을 만들지 못했습니다. 다시 눌러 주세요.');
   const res = await MP_updatePlayers(roomId, { status: 'playing', progress: 0, mistakes: 0, finishTime: null }, 2);
   if (!res.committed || !res.snapshot.exists()) throw MP_fail('2명 이상이어야 시작할 수 있습니다.');
   await MP_ref(roomId).update({
-    status: 'playing', startTime: firebase.database.ServerValue.TIMESTAMP, boardData: { puzzle, solution },
+    status: 'playing', startTime: firebase.database.ServerValue.TIMESTAMP, boardData: { size, puzzle, solution },
     deadlineAt: null, countdown: null,
   });
 };
