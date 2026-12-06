@@ -1,9 +1,12 @@
 /* ==========================================================================
    스도쿠 — Design Tokens
    차가운 청백 바탕 + 코발트 강조 + 짙은 남색 덮개
+   밝게: :root 값 / 어둡게: 아래 [data-theme="dark"] 가 같은 변수를 다시 정한다
    ========================================================================== */
 
 :root {
+  color-scheme: light;
+
   /* Palette ------------------------------------------------------------- */
   --paper:         #F7F9FC;   /* 바탕 */
   --paper-warm:    #EAEFF7;   /* 한 단계 어두운 바탕(화면 배경, 보조 버튼) */
@@ -17,11 +20,15 @@
 
   --coin:          #E8B23A;   /* 코인 표시 */
 
-  --danger:        #D64545;   /* 틀린 숫자, 실수 횟수, 잠금 안내, 오류 문구 */
+  --danger:        #C53A3A;   /* 틀린 숫자, 실수 횟수, 잠금 안내, 오류 문구 */
 
   --ink:           #141A2A;
   --ink-soft:      #3A4560;
-  --ink-mute:      #7A859C;
+  --ink-mute:      #5F6A82;
+
+  --grid:          var(--ink);   /* 판의 굵은 묶음 선, 멈춤 화면 테두리 */
+  --scrim:         var(--ink);   /* 모달 뒤 덮개 */
+  --on-scrim:      var(--paper); /* 덮개 위 글자(카운트다운) */
 
   /* Type ---------------------------------------------------------------- */
   --font-display: "IBM Plex Sans KR", "Pretendard", sans-serif;
@@ -39,7 +46,7 @@
   --r-full: 999px;
 
   /* 게임 허브 목록(hub.js) — 이 게임 색을 가리키는 --hub-* 변수, 새 색은 두지 않는다 */
-  --hub-backdrop:    color-mix(in srgb, var(--ink) 40%, transparent);
+  --hub-backdrop:    color-mix(in srgb, var(--scrim) 40%, transparent);
   --hub-surface:     var(--paper);
   --hub-surface-alt: var(--paper-warm);
   --hub-text:        var(--ink);
@@ -51,6 +58,35 @@
   --hub-button-text: var(--ink);
   --hub-radius:      var(--r-md);
   --hub-font:        var(--font-body);
+}
+
+/* 어둡게 — 깊은 청회색 밤 바탕, 밝은 코발트 강조, 덮개는 옅은 청색으로 비춘다 */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper:         #161C2B;
+  --paper-warm:    #0E131E;
+  --paper-dark:    #27314A;
+  --hairline:      #34405C;
+
+  --accent:        #8AA4FF;
+
+  --mark:          #A9BCF5;
+  --mark-light:    #5A74C8;
+
+  --coin:          #E8B23A;
+
+  --danger:        #FF7A7A;
+
+  --ink:           #E7ECF6;
+  --ink-soft:      #B9C3D8;
+  --ink-mute:      #8E9AB3;
+
+  --grid:          #7482A3;
+  --scrim:         #05070C;
+  --on-scrim:      var(--ink);
+
+  --hub-backdrop:    color-mix(in srgb, var(--scrim) 60%, transparent);
 }
 
 /* Pretendard webfont */

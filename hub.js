@@ -26,6 +26,7 @@
   function v(k) { return 'var(--hub-' + k + ',' + THEME[k] + ')'; }
 
   var STORE_KEY = 'jikeho-hub-y';
+  var THEME_KEY = 'theme';
   var BOX_H = 72;
   var EDGE = 8;
   var MOVE = 8;
@@ -68,10 +69,14 @@
     '[data-hub-head]>div{flex:1 1 auto;min-width:0;padding-top:8px;}' +
     '[data-hub] h2{margin:0;font-size:20px;font-weight:700;line-height:1.3;}' +
     '[data-hub-coins]{margin:6px 0 0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}' +
-    '[data-hub-note]{margin:2px 0 0;font-size:13px;color:' + v('text-mute') + ';}' +
+    '[data-hub-note]{margin:2px 0 0;font-size:13px;word-break:keep-all;color:' + v('text-mute') + ';}' +
     '[data-hub-close]{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;' +
     'border:0;border-radius:' + v('radius') + ';background:none;color:' + v('text-mute') + ';cursor:pointer;}' +
     '[data-hub-close] svg{width:18px;height:18px;}' +
+    '[data-hub-theme]{flex-shrink:0;display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 10px;' +
+    'box-sizing:border-box;border:1px solid ' + v('line') + ';border-radius:' + v('radius') + ';background:' + v('button-bg') + ';' +
+    'color:' + v('button-text') + ';font:inherit;font-size:14px;font-weight:600;cursor:pointer;}' +
+    '[data-hub-theme] svg{width:16px;height:16px;}' +
     '[data-hub-list]{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 0 10px;}' +
     '[data-hub] [data-game]{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:56px;box-sizing:border-box;' +
     'padding:8px 18px;color:' + v('text') + ';text-decoration:none;outline:none;transition:background-color .12s ease;}' +
@@ -79,7 +84,7 @@
     '[data-hub] [data-game="home"]{margin-top:6px;}' +
     '[data-hub] [data-game][aria-current]{background:' + v('surface-alt') + ';box-shadow:inset 3px 0 0 ' + v('accent') + ';}' +
     '@media (hover:hover){[data-hub] a[data-game]:hover{background:' + v('surface-alt') + ';}}' +
-    '[data-hub] [data-game]:focus-visible,[data-hub-close]:focus-visible{box-shadow:inset 0 0 0 2px ' + v('accent') + ';}' +
+    '[data-hub] [data-game]:focus-visible,[data-hub-close]:focus-visible,[data-hub-theme]:focus-visible{box-shadow:inset 0 0 0 2px ' + v('accent') + ';}' +
     '[data-hub-name]{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;font-weight:700;}' +
     '[data-hub-tag]{flex-shrink:0;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:' + v('accent') + ';color:' + v('accent-text') + ';}' +
     '[data-hub-blurb]{font-size:14px;color:' + v('text-mute') + ';}' +
@@ -241,6 +246,53 @@
     window.addEventListener('resize', refresh);
   }
 
+  // 화면 모드: localStorage 'theme'(사이트 홈과 같은 키), 값이 없으면 어둡게. <html data-theme> 로 적용한다.
+  function norm(t) { return t === 'light' ? 'light' : 'dark'; }
+
+  function storedTheme() {
+    try { return norm(window.localStorage.getItem(THEME_KEY)); } catch (e) { return 'dark'; }
+  }
+
+  function theme() {
+    var r = document.documentElement;
+    var t = r && r.getAttribute('data-theme');
+    return t === 'light' || t === 'dark' ? t : storedTheme();
+  }
+
+  var SUN = [['circle', { cx: 8, cy: 8, r: 3, fill: 'currentColor' }],
+    ['path', { d: 'M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', fill: 'none' }]];
+  var MOON = [['path', { d: 'M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z', fill: 'currentColor' }]];
+
+  function paintToggle(b) {
+    var to = theme() === 'dark' ? 'light' : 'dark';
+    var label = to === 'light' ? '밝게' : '어둡게';
+    while (b.firstChild) b.removeChild(b.firstChild);
+    b.appendChild(svg(16, 16, to === 'light' ? SUN : MOON));
+    b.appendChild(el('span', null, label));
+    b.setAttribute('aria-label', label + ' 보기');
+    b.setAttribute('title', label + ' 보기');
+  }
+
+  function applyTheme(t) {
+    t = norm(t);
+    if (document.documentElement) document.documentElement.setAttribute('data-theme', t);
+    if (state && state.themeBtn) paintToggle(state.themeBtn);
+    if (window.dispatchEvent && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('jikeho-theme', { detail: { theme: t } }));
+    }
+    return t;
+  }
+
+  function setTheme(mode) {
+    var t = norm(mode);
+    try { window.localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    applyTheme(t);
+  }
+
+  function onStorage(e) {
+    if (e.key === THEME_KEY || e.key === null) applyTheme(storedTheme());
+  }
+
   function onKey(e) {
     if (!state) return;
     e.stopPropagation();
@@ -340,6 +392,11 @@
       if (C.persistent && !C.persistent()) text.appendChild(el('p', 'data-hub-note', '로그인하면 코인이 저장됩니다'));
     }
     head.appendChild(text);
+    var themeBtn = el('button', 'data-hub-theme');
+    themeBtn.setAttribute('type', 'button');
+    paintToggle(themeBtn);
+    themeBtn.addEventListener('click', function () { setTheme(theme() === 'dark' ? 'light' : 'dark'); });
+    head.appendChild(themeBtn);
     var shut = el('button', 'data-hub-close');
     shut.setAttribute('type', 'button');
     shut.setAttribute('aria-label', '닫기');
@@ -369,7 +426,7 @@
     window.addEventListener('keyup', onKey, true);
 
     var body = document.body;
-    state = { root: root, panel: panel, unsubscribe: unsubscribe, opener: opener, overflow: body.style.overflow };
+    state = { root: root, panel: panel, themeBtn: themeBtn, unsubscribe: unsubscribe, opener: opener, overflow: body.style.overflow };
     body.style.overflow = 'hidden';
     body.appendChild(root);
     if (handle) handle.setAttribute('aria-expanded', 'true');
@@ -413,10 +470,12 @@
   window.GameHub = {
     GAMES: GAMES, current: current, open: open, close: close,
     setPlaying: setPlaying, setHandleVisible: setHandleVisible, configure: configure,
-    clampY: clampY, tapOpens: tapOpens,
+    clampY: clampY, tapOpens: tapOpens, theme: theme, setTheme: setTheme,
   };
 
   if (typeof document === 'undefined' || !document.createElement) return;
+  if (document.documentElement) document.documentElement.setAttribute('data-theme', theme());
+  window.addEventListener('storage', onStorage);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject);
   else inject();
 })();

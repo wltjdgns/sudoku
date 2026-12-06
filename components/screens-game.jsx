@@ -322,7 +322,7 @@ function GameScreen({ size: soloSize = 9, level: soloLevel = 3, multi = null, on
   );
 
   const pausedCover = (
-    <div style={{ width: boardSize, height: boardSize, background: 'var(--paper-warm)', border: '2px solid var(--ink)', boxSizing: 'border-box', borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+    <div style={{ width: boardSize, height: boardSize, background: 'var(--paper-warm)', border: '2px solid var(--grid)', boxSizing: 'border-box', borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: 'var(--ink)' }}>일시정지</span>
       <button style={{ ...GS_smallButton, background: 'var(--mark)', color: 'var(--paper)', borderColor: 'var(--mark)', padding: '0 24px', fontSize: 16 }} onClick={resume}>계속하기</button>
     </div>

@@ -63,7 +63,7 @@ function SudokuBoard({ state, selected, onSelect, size }) {
   return (
     <div data-board={n} style={{
       ...SB_noSelect, width: size, height: size, boxSizing: 'border-box', padding: 2, gap: 2,
-      background: 'var(--ink)', display: 'grid', gridTemplateColumns: `repeat(${across}, 1fr)`, gridTemplateRows: `repeat(${n / br}, 1fr)`,
+      background: 'var(--grid)', display: 'grid', gridTemplateColumns: `repeat(${across}, 1fr)`, gridTemplateRows: `repeat(${n / br}, 1fr)`,
     }}>
       {boxes.map(b => (
         <div key={b} style={{ display: 'grid', gap: 1, background: 'var(--hairline)', gridTemplateColumns: `repeat(${bc}, 1fr)`, gridTemplateRows: `repeat(${br}, 1fr)`, minWidth: 0, minHeight: 0 }}>

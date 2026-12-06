@@ -137,7 +137,7 @@ function LB_PasswordModal({ roomId, error, busy, onJoin, onCancel }) {
   const [pw, setPw] = React.useState('');
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'var(--ink)', opacity: 0.4 }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'var(--scrim)', opacity: 0.4 }} />
       <div style={{ ...LB_card, position: 'relative', width: 'min(400px, calc(100% - 32px))', maxHeight: 'calc(100% - 32px)', overflowY: 'auto' }}>
         <h2 style={{ ...LB_title, fontSize: 20 }}>비공개 방</h2>
         <p style={LB_note}>방 코드 {roomId}</p>
@@ -383,9 +383,9 @@ function WaitingRoom({ roomId, room, user, chat, breakpoint, onLeave }) {
   const chatPanel = style => <RoomChat roomId={roomId} userId={user.uid} displayName={user.name} messages={chat} emptyText="대기하는 동안 채팅할 수 있습니다." style={style} />;
   const overlay = room.countdown > 0 && (
     <div data-countdown style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'var(--ink)', opacity: 0.85 }} />
-      <div style={{ position: 'relative', fontSize: 16, color: 'var(--paper)', marginBottom: 16 }}>시작까지</div>
-      <div style={{ position: 'relative', fontFamily: 'var(--font-num)', fontSize: 'clamp(88px, 28vmin, 140px)', fontWeight: 700, lineHeight: 1, color: 'var(--paper)' }}>{room.countdown}</div>
+      <div style={{ position: 'absolute', inset: 0, background: 'var(--scrim)', opacity: 0.85 }} />
+      <div style={{ position: 'relative', fontSize: 16, color: 'var(--on-scrim)', marginBottom: 16 }}>시작까지</div>
+      <div style={{ position: 'relative', fontFamily: 'var(--font-num)', fontSize: 'clamp(88px, 28vmin, 140px)', fontWeight: 700, lineHeight: 1, color: 'var(--on-scrim)' }}>{room.countdown}</div>
     </div>
   );
 
