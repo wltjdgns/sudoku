@@ -8,22 +8,18 @@
   const LEVEL_LABELS = { 1: '아주 쉬움', 2: '쉬움', 3: '보통', 4: '어려움', 5: '아주 어려움' };
   const BOX_DIMS = { 4: [2, 2], 6: [2, 3], 9: [3, 3], 16: [4, 4] };
 
-  // 9×9·16×16 등급 (기법은 쉬운 것부터, 각 단계에서 가능한 가장 쉬운 기법을 쓴다; 값은 크기별 THRESHOLDS)
-  // | 단계 | 조건                                                              |
-  // | 1    | naked single만                                                    |
-  // | 2    | hidden single 1 ~ HIDDEN_MANY-1 번                                |
-  // | 3    | hidden single HIDDEN_MANY 번 이상, 그 위 기법 없음                |
-  // | 4    | locked candidates + naked pair 1 ~ ADVANCED_MANY-1 번             |
-  // | 5    | locked candidates + naked pair ADVANCED_MANY 번 이상, 또는 hidden pair·naked triple |
-  // 1·2단계는 주어진 수를 이만큼 남긴다. 16×16 값은 tests/sudoku.test.cjs 표(SUDOKU_TABLE=1)로 잰 분포에서 정함.
-  const MIN_GIVENS = { 9: [36, 30], 16: [120, 115] };
-  const THRESHOLDS = { 9: { HIDDEN_MANY: 10, ADVANCED_MANY: 3 }, 16: { HIDDEN_MANY: 45, ADVANCED_MANY: 6 } };
-
-  // 4×4·6×6: 수고 점수 = 빈칸 + 2·hidden + 5·(locked + naked pair) + 9·(hidden pair + naked triple).
-  // 경계는 생성 과정이 내는 판(빈칸이 절반 이상) 표본의 5분위수.
-  // 표본 4000판, 측정: node tests/tools/measure-cuts.cjs 4000
-  const CUTS = { 4: [9, 10, 11, 12], 6: [20, 22, 24, 25] };
+  // 수고 점수 = 빈칸 + 2·hidden single + 5·(locked candidates + naked pair) + 9·(hidden pair + naked triple).
+  // 풀이기는 매 단계 가장 쉬운 기법을 쓰므로 hidden single 횟수는 "naked single만으로는 막힌 횟수"다.
+  // BANDS[n][k-1] ≤ 점수 < BANDS[n][k] 이면 k단계. 생성은 이 구간 안에서 무작위 목표 점수까지 판다.
+  // 9×9·16×16은 locked candidates·naked pair 이상이 한 번이라도 필요하면 5단계이고(BANDS는 4단계까지),
+  // 5단계 생성은 그 기법이 ADVANCED_MANY 번 미만이고 hidden pair·naked triple은 없는 판만 낸다.
+  // 구간은 예전 생성기와 맞춰 정함(측정: node tests/tools/measure-levels.cjs):
+  // 1 = 예전 1단계보다 주어진 수가 많음, 2 ≈ 예전 1, 3 ≈ 예전 2의 쉬운 쪽, 4 ≈ 예전 2의 어려운 쪽~예전 3, 5 ≈ 예전 4.
+  const BANDS = { 4: [6, 8, 9, 10, 11, 12], 6: [14, 17, 20, 21, 24, 25], 9: [36, 42, 48, 58, 85], 16: [116, 128, 155, 215, 250] };
+  const ADVANCED_MANY = { 9: 3, 16: 6 };
   const score = (st, empties) => empties + 2 * st.hiddenSingle + 5 * (st.lockedCandidates + st.nakedPair) + 9 * (st.hiddenPair + st.nakedTriple);
+  const advanced = st => st.lockedCandidates + st.nakedPair + st.hiddenPair + st.nakedTriple > 0;
+  const tooHard = (n, st) => st.hiddenPair + st.nakedTriple > 0 || st.lockedCandidates + st.nakedPair >= ADVANCED_MANY[n];
 
   const geoCache = {};
   function geometry(n) {
@@ -257,13 +253,9 @@
   }
 
   function levelFor(n, st, empties) {
-    if (!THRESHOLDS[n]) return 1 + CUTS[n].filter(c => score(st, empties) >= c).length;
-    const { HIDDEN_MANY, ADVANCED_MANY } = THRESHOLDS[n];
-    const adv = st.lockedCandidates + st.nakedPair;
-    if (st.hiddenPair + st.nakedTriple > 0 || adv >= ADVANCED_MANY) return 5;
-    if (adv > 0) return 4;
-    if (st.hiddenSingle >= HIDDEN_MANY) return 3;
-    return st.hiddenSingle > 0 ? 2 : 1;
+    if (ADVANCED_MANY[n] && advanced(st)) return 5;
+    const s = score(st, empties);
+    return 1 + BANDS[n].slice(1, ADVANCED_MANY[n] ? 4 : 5).filter(c => s >= c).length;
   }
 
   function rateGrid(G, grid) {
@@ -316,25 +308,19 @@
   function* attempt(size, level, rng) {
     const G = geometry(size);
     const solution = randomSolution(G, rng);
-    const fits = r => r.level === level;
     let trail;
-    if (!THRESHOLDS[size]) {
-      trail = (yield* dig(G, solution, rng, r => r.level <= level)).filter(t => fits(t.rating) && 2 * countEmpty(t.grid) >= G.N);
-    } else if (level <= 2) {
-      const minGivens = MIN_GIVENS[size][level - 1];
-      trail = (yield* dig(G, solution, rng, r => r.level <= level, t => G.N - countEmpty(t.grid) <= minGivens)).filter(t => fits(t.rating) && G.N - countEmpty(t.grid) >= minGivens);
-    } else if (level === 4) {
-      // 4단계 상한을 넘는 칸을 하나하나 거르면 판마다 풀이가 아주 길어진다: 끝까지 파 들어가다 5단계가 되면 멈추고 마지막 4단계 판을 쓴다.
-      trail = (yield* dig(G, solution, rng, () => true, t => t.rating.level > 4)).filter(t => fits(t.rating)).slice(-1);
+    if (ADVANCED_MANY[size] && level === 5) {
+      // 5단계 상한을 넘는 칸을 하나하나 거르면 판마다 풀이가 아주 길어진다: 상한을 넘으면 멈추고 그 앞 판을 쓴다.
+      trail = (yield* dig(G, solution, rng, () => true, t => tooHard(size, t.rating.steps))).filter(t => t.rating.level === 5 && !tooHard(size, t.rating.steps));
     } else {
-      trail = yield* dig(G, solution, rng, r => r.level <= level);
-      trail = trail.length && fits(trail[trail.length - 1].rating) ? trail.slice(-1) : [];
+      const [lo, hi] = BANDS[size].slice(level - 1, level + 1);
+      const target = lo + Math.floor(rng() * (hi - lo));
+      trail = (yield* dig(G, solution, rng, r => r.level <= level, t => t.rating.score >= target)).filter(t => t.rating.level === level);
     }
-    if (!trail.length) return null;
-    const pick = !THRESHOLDS[size] ? trail[Math.floor(rng() * trail.length)] : trail[trail.length - 1];
+    const pick = trail[trail.length - 1];
+    if (!pick) return null;
     return { size, level, puzzle: pick.grid.map(toSymbol).join(''), solution: solution.map(toSymbol).join('') };
   }
-  const countEmpty = grid => grid.reduce((k, v) => k + (v ? 0 : 1), 0);
 
   function check(size, level) {
     if (!SIZES.includes(size) || !LEVELS.includes(level)) throw new Error('bad size/level: ' + size + '/' + level);
@@ -365,14 +351,7 @@
     });
   }
 
-  // 경계 측정용(tests/tools/measure-cuts.cjs): 빈칸이 절반 이상인 생성 과정 판 하나의 수고 점수
-  function sampleScore(size, rng = Math.random) {
-    const G = geometry(size);
-    const trail = finish(dig(G, randomSolution(G, rng), rng, () => true)).filter(t => 2 * countEmpty(t.grid) >= G.N);
-    return trail[Math.floor(rng() * trail.length)].rating.score;
-  }
-
-  const api = { SYMBOLS, toValue, toSymbol, sampleScore, SIZES, LEVELS, LEVEL_LABELS, BOX_DIMS, THRESHOLDS, MIN_GIVENS, CUTS, generate, generateAsync, rate, solvesWithin, countSolutions, isValidSolution, sizeOf };
+  const api = { SYMBOLS, toValue, toSymbol, SIZES, LEVELS, LEVEL_LABELS, BOX_DIMS, BANDS, ADVANCED_MANY, generate, generateAsync, rate, solvesWithin, countSolutions, isValidSolution, sizeOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Sudoku = api;
 })(typeof window !== 'undefined' ? window : globalThis);
