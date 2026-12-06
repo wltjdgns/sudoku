@@ -14,7 +14,7 @@ function RS_Header({ title, subtitle, onMain }) {
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>{title}</h1>
         <p style={{ fontSize: 14, color: 'var(--ink-mute)', margin: '6px 0 0' }}>{subtitle}</p>
       </div>
-      <div style={{ flexShrink: 0 }}><PrimaryButton variant="secondary" onClick={onMain}>메인으로</PrimaryButton></div>
+      <div style={{ flexShrink: 0 }}><PrimaryButton variant="secondary" onClick={onMain}>처음으로</PrimaryButton></div>
     </div>
   );
 }
@@ -49,8 +49,8 @@ function ResultScreen({ result, account, saved, best, earned, onAgain, onMain })
             color: 'var(--ink)', fontVariantNumeric: 'tabular-nums',
           }}>{formatTime(result.time)}</div>
         </div>
-        <PrimaryButton onClick={onAgain}>다시 하기</PrimaryButton>
-        <PrimaryButton variant="secondary" onClick={onMain}>메인으로</PrimaryButton>
+        <PrimaryButton onClick={onAgain}>한 판 더</PrimaryButton>
+        <PrimaryButton variant="secondary" onClick={onMain}>처음으로</PrimaryButton>
         <AdSlot place="result" style={{ marginTop: 16 }} />
       </ScreenPage>
     );
@@ -76,8 +76,8 @@ function ResultScreen({ result, account, saved, best, earned, onAgain, onMain })
         {result.helped && <div data-helped style={RS_LINE}>도움을 써서 최고 기록에는 반영되지 않았습니다.</div>}
       </div>
       <div style={{ ...RS_CARD, padding: '12px 20px', textAlign: 'center' }}><RS_Earned earned={earned} /></div>
-      <PrimaryButton onClick={onAgain}>다시 하기</PrimaryButton>
-      <PrimaryButton variant="secondary" onClick={onMain}>메인으로</PrimaryButton>
+      <PrimaryButton onClick={onAgain}>한 판 더</PrimaryButton>
+      <PrimaryButton variant="secondary" onClick={onMain}>처음으로</PrimaryButton>
       <AdSlot place="result" style={{ marginTop: 16 }} />
     </ScreenPage>
   );
@@ -161,7 +161,7 @@ function MultiResultScreen({ room, userId, roomId, chat = [], displayName, onRem
           <RoomStandings ranked={ranked} userId={userId} />
           {earned && (earned.lines.length > 0 || earned.error) && <div style={{ ...RS_CARD, padding: '12px 20px', textAlign: 'center' }}><RS_Earned earned={earned} /></div>}
           {isHost
-            ? <PrimaryButton onClick={rematch} disabled={busy}>다시 하기</PrimaryButton>
+            ? <PrimaryButton onClick={rematch} disabled={busy}>한 판 더</PrimaryButton>
             : <p style={{ ...RS_LINE, textAlign: 'center', margin: '4px 0' }}>방장이 다시 시작하기를 기다리는 중</p>}
           <PrimaryButton variant="secondary" onClick={onLeave}>나가기</PrimaryButton>
           <AdSlot place="result" style={{ marginTop: 16 }} />

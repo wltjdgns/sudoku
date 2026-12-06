@@ -83,7 +83,33 @@ function MS_Title() {
   return (
     <div style={{ textAlign: 'center', marginBottom: 16 }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>스도쿠</h1>
-      <p style={{ ...MS_note, marginTop: 6 }}>중간 광고 없이 풀고 친구와 겨루기</p>
+      <p style={{ ...MS_note, marginTop: 6 }}>혼자 풀어도, 친구랑 붙어도 되는 스도쿠</p>
+    </div>
+  );
+}
+
+// 하는 법: 두 줄 설명과 작은 그림(4x4 판, 첫 줄에 빠진 3)
+function MS_HowTo() {
+  const c = 24, n = 4, e = c * n, s = e + 2;
+  const givens = ['12.4', '3.1.', '.1.3', '4.2.'];
+  const digit = (key, k, r, ch, fill, weight) => (
+    <text key={key} x={1 + k * c + c / 2} y={1 + r * c + c * 0.7} textAnchor="middle" fontSize={15} fontWeight={weight} fontFamily="var(--font-num)" fill={fill}>{ch}</text>
+  );
+  return (
+    <div data-howto style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--paper)', border: '1px solid var(--hairline)' }}>
+      <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} style={{ flexShrink: 0 }} aria-hidden="true">
+        <rect x={1} y={1} width={e} height={e} fill="var(--paper)" />
+        <rect x={1} y={1} width={e} height={c} fill="var(--mark)" fillOpacity={0.16} />
+        <path d={[1, 3].map(k => `M${1 + k * c} 1V${1 + e}M1 ${1 + k * c}H${1 + e}`).join('')} stroke="var(--hairline)" strokeWidth={1} />
+        <path d={`M${1 + 2 * c} 1V${1 + e}M1 ${1 + 2 * c}H${1 + e}`} stroke="var(--grid)" strokeWidth={2} />
+        <rect x={1} y={1} width={e} height={e} fill="none" stroke="var(--grid)" strokeWidth={2} />
+        <rect x={1 + 2 * c + 2} y={3} width={c - 4} height={c - 4} rx={3} fill="none" stroke="var(--accent)" strokeWidth={1.5} />
+        {givens.flatMap((row, r) => [...row].map((ch, k) => ch !== '.' && digit(r * n + k, k, r, ch, 'var(--ink)', 700)))}
+        {digit('missing', 2, 0, '3', 'var(--accent)', 700)}
+      </svg>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-soft)', wordBreak: 'keep-all' }}>
+        가로줄, 세로줄, 굵은 선 묶음마다 숫자가 한 번씩만 들어가요. 빈칸에 빠진 숫자를 채워요.
+      </p>
     </div>
   );
 }
@@ -143,10 +169,11 @@ function MainScreen({ user, offline = false, onSolo, onMulti, onRecords, onLogin
         <CoinPill />
         {!Coins.persistent() && <p style={MS_note}>로그인하면 코인이 저장됩니다</p>}
       </div>
-      {offline && <p style={{ ...MS_note, color: 'var(--danger)' }}>서버에 연결할 수 없어 혼자 하기만 됩니다.</p>}
-      <PrimaryButton onClick={onSolo}>혼자 하기</PrimaryButton>
-      <PrimaryButton variant="secondary" onClick={multi} disabled={offline}>친구와 대결</PrimaryButton>
-      <PrimaryButton variant="secondary" onClick={onRecords} disabled={offline}>내 기록</PrimaryButton>
+      <MS_HowTo />
+      {offline && <p style={{ ...MS_note, color: 'var(--danger)' }}>서버에 연결할 수 없어 싱글플레이만 됩니다.</p>}
+      <PrimaryButton onClick={onSolo}>싱글플레이</PrimaryButton>
+      <PrimaryButton variant="secondary" onClick={multi} disabled={offline}>멀티플레이</PrimaryButton>
+      <PrimaryButton variant="secondary" onClick={onRecords} disabled={offline}>기록</PrimaryButton>
 
       <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {user ? (
@@ -218,7 +245,7 @@ function StartScreen({ pick, onStart, onBack }) {
   const [level, setLevel] = React.useState(pick.level);
   return (
     <ScreenPage>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--ink)', textAlign: 'center', margin: 0 }}>혼자 하기</h1>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--ink)', textAlign: 'center', margin: 0 }}>싱글플레이</h1>
       <SizeLevelPicker size={size} level={level} onSize={setSize} onLevel={setLevel} />
       <PrimaryButton onClick={() => onStart({ size, level })}>시작</PrimaryButton>
       <PrimaryButton variant="ghost" onClick={onBack}>뒤로</PrimaryButton>

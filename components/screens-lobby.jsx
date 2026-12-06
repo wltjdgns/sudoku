@@ -269,7 +269,7 @@ function LobbyScreen({ user, notice = '', onJoined, onBack }) {
   return (
     <ScreenPage>
       <div style={{ textAlign: 'center', marginBottom: 8 }}>
-        <h1 style={{ ...LB_title, fontSize: 26 }}>친구와 대결</h1>
+        <h1 style={{ ...LB_title, fontSize: 26 }}>멀티플레이</h1>
         <p style={{ ...LB_note, marginTop: 6 }}>같은 퍼즐을 먼저 푸는 사람이 이깁니다.</p>
       </div>
       <LB_Error>{!prompt && error}</LB_Error>
@@ -280,7 +280,7 @@ function LobbyScreen({ user, notice = '', onJoined, onBack }) {
           placeholder="방 코드 6자리" value={code} onChange={e => setCode(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') joinByCode(); }} />
         <button onClick={joinByCode} disabled={busy} style={{ ...LB_smallButton, minHeight: 48 }}>참가</button>
       </div>
-      <PrimaryButton variant="ghost" onClick={onBack}>메인으로</PrimaryButton>
+      <PrimaryButton variant="ghost" onClick={onBack}>처음으로</PrimaryButton>
       {prompt && <LB_PasswordModal roomId={prompt} error={error} busy={busy} onJoin={pw => join(prompt, pw)} onCancel={() => { setPrompt(null); setError(''); }} />}
     </ScreenPage>
   );
