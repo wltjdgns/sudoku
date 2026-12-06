@@ -15,6 +15,8 @@
     { id: 'solitaire', name: '솔리테어', path: '/solitaire/', blurb: '모든 판이 풀리는 카드 놀이' },
     { id: 'sports', name: '마법 학교 운동회', path: '/sports/', blurb: '골프·승부차기·농구·야구 네 종목' },
     { id: 'digdeep', name: '지하 수정 캐기', path: '/digdeep/', blurb: '지하를 파 내려가 수정 캐기' },
+    { id: 'marblerun', name: '구슬 길 만들기', path: '/marblerun/', blurb: '길 조각을 놓아 구슬 보내기' },
+    { id: 'hillride', name: '언덕 수레 달리기', path: '/hillride/', blurb: '마법 수레로 언덕 달리기' },
   ];
 
   // 색과 모양은 페이지 :root 의 --hub-* 변수를 따른다. 정의하지 않은 변수는 아래 중립 값을 쓴다.

@@ -47,6 +47,8 @@
     solitaire: d => num({ 1: 10, 3: 15 }, d.draw, 'draw'),
     sports: sportsReward,
     digdeep: d => (d.kind === 'layer' ? 3 : d.kind === 'ending' ? 20 : 0),
+    marblerun: d => (d.kind === 'clear' ? 2 : d.kind === 'stars' ? 1 : 0),
+    hillride: d => (d.kind === 'best' ? 2 : d.kind === 'milestone' ? 3 : 0),
   };
 
   const PRICES = {
@@ -56,13 +58,15 @@
     gaterun: { double: () => 30 },
     apple: { time: () => 15 },
     pixelclear: { tray: () => 20, undo: () => 10 },
-    colorstop: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
+    colorstop: { slot: () => 20, undo: () => 10, shuffle: () => 15, peek: () => 5 },
     yarnpull: { slot: () => 20, undo: () => 10, shuffle: () => 15 },
     mergedrop: { shake: () => 15, clear: () => 25 },
     merge2048: { undo: () => 10, clear: () => 25 },
     solitaire: { hint: () => 5, rescue: () => 30 },
     sports: { golf: () => 15, kick: () => 15, hoop: () => 15, bat: () => 15 },
     digdeep: { owl: () => 15, light: () => 10 },
+    marblerun: { hint: () => 10, solve: () => 30 },
+    hillride: { continue: () => 15, double: () => 20 },
   };
 
   const reward = (game, detail = {}) => pick(REWARDS, game, 'game')(detail);
