@@ -10,7 +10,6 @@
     { id: 'gaterun', name: '숫자 게이트 달리기', path: '/gaterun/', blurb: '게이트를 골라 무리 불리기' },
     { id: 'colorstop', name: '색깔 정류장', path: '/colorstop/', blurb: '색이 맞는 마차에 태우기' },
     { id: 'mergedrop', name: '행성 합치기', path: '/mergedrop/', blurb: '떨어뜨려 같은 것끼리 합치기' },
-    { id: 'merge2048', name: '숫자 합치기', path: '/merge2048/', blurb: '같은 숫자를 밀어 합치기' },
     { id: 'solitaire', name: '솔리테어', path: '/solitaire/', blurb: '모든 판이 풀리는 카드 놀이' },
     { id: 'sports', name: '마법 학교 운동회', path: '/sports/', blurb: '골프·승부차기·농구·야구 네 종목' },
     { id: 'digdeep', name: '지하 수정 캐기', path: '/digdeep/', blurb: '지하를 파 내려가 수정 캐기' },
