@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>스도쿠 - 친구와 겨루는 광고 없는 스도쿠</title>
-    <meta name="description" content="광고 없이 즐기는 스도쿠. 혼자 풀거나 친구와 같은 퍼즐로 실시간 대결하고 기록을 남겨 보세요.">
+    <title>스도쿠 - 친구와 겨루는 중간 광고 없는 스도쿠</title>
+    <meta name="description" content="중간 광고 없이 즐기는 스도쿠. 혼자 풀거나 친구와 같은 퍼즐로 실시간 대결하고 기록을 남겨 보세요.">
     <link rel="canonical" href="https://jikeho.com/sudoku/">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://jikeho.com/sudoku/">
-    <meta property="og:title" content="스도쿠 - 친구와 겨루는 광고 없는 스도쿠">
-    <meta property="og:description" content="광고 없이 즐기는 스도쿠. 혼자 풀거나 친구와 같은 퍼즐로 실시간 대결해 보세요.">
+    <meta property="og:title" content="스도쿠 - 친구와 겨루는 중간 광고 없는 스도쿠">
+    <meta property="og:description" content="중간 광고 없이 즐기는 스도쿠. 혼자 풀거나 친구와 같은 퍼즐로 실시간 대결해 보세요.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
@@ -22,13 +22,13 @@
 </head>
 <body>
     <div style="display:none;">
-        <h1>스도쿠 - 친구와 겨루는 광고 없는 무료 온라인 스도쿠</h1>
-        <p>광고 없이 즐기는 스도쿠입니다. 혼자서 차분히 풀 수도 있고, 친구와 같은 퍼즐을 동시에 풀며 겨룰 수도 있습니다.</p>
+        <h1>스도쿠 - 친구와 겨루는 중간 광고 없는 무료 온라인 스도쿠</h1>
+        <p>중간 광고 없이 즐기는 스도쿠입니다. 혼자서 차분히 풀 수도 있고, 친구와 같은 퍼즐을 동시에 풀며 겨룰 수도 있습니다.</p>
         <h2>주요 기능</h2>
         <ul>
             <li><strong>혼자 하기:</strong> 4x4, 6x6, 9x9, 16x16 네 가지 크기와 아주 쉬움부터 아주 어려움까지 다섯 단계 난이도를 따로 골라 풀고, 조합마다 기록을 남깁니다.</li>
             <li><strong>친구와 대결:</strong> 방을 만들어 친구와 같은 퍼즐을 동시에 풀고 누가 먼저 끝내는지 겨룹니다. 방 안에서 채팅도 할 수 있습니다.</li>
-            <li><strong>광고 없음:</strong> 광고 없이 게임에만 집중할 수 있습니다.</li>
+            <li><strong>중간 광고 없음:</strong> 게임 중간에 광고가 끼어들지 않아 게임에만 집중할 수 있습니다.</li>
         </ul>
         <h2>스도쿠 하는 법</h2>
         <p>판의 빈칸에 숫자를 채웁니다. 16x16 판은 1부터 9까지와 A부터 G까지(10~16), 9x9 판은 1부터 9까지, 6x6 판은 1부터 6까지, 4x4 판은 1부터 4까지 씁니다. 각 가로줄, 세로줄, 그리고 굵은 선으로 나뉜 묶음(16x16은 4x4, 9x9는 3x3, 6x6은 2x3, 4x4는 2x2) 안에 같은 숫자가 두 번 나오지 않아야 합니다. 이미 채워진 숫자를 단서로 논리적으로 빈칸을 추리해 판을 완성하면 끝납니다.</p>
@@ -36,6 +36,7 @@
     <div id="root"></div>
     <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="ads.js?v=2"></script>
     <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
@@ -53,8 +54,8 @@
     <script type="text/babel" src="components/use-breakpoint.jsx?v=2"></script>
     <script type="text/babel" src="components/sudoku-board.jsx?v=7"></script>
     <script type="text/babel" src="components/screens-game.jsx?v=13"></script>
-    <script type="text/babel" src="components/screens-main.jsx?v=10"></script>
-    <script type="text/babel" src="components/screens-result.jsx?v=7"></script>
+    <script type="text/babel" src="components/screens-main.jsx?v=11"></script>
+    <script type="text/babel" src="components/screens-result.jsx?v=8"></script>
     <script type="text/babel" src="components/screens-lobby.jsx?v=5"></script>
     <script type="text/babel" src="app.jsx?v=11"></script>
 </body>

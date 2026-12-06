@@ -83,7 +83,7 @@ function MS_Title() {
   return (
     <div style={{ textAlign: 'center', marginBottom: 16 }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>스도쿠</h1>
-      <p style={{ ...MS_note, marginTop: 6 }}>광고 없이 풀고 친구와 겨루기</p>
+      <p style={{ ...MS_note, marginTop: 6 }}>중간 광고 없이 풀고 친구와 겨루기</p>
     </div>
   );
 }
@@ -177,6 +177,7 @@ function MainScreen({ user, offline = false, onSolo, onMulti, onRecords, onLogin
           </>
         )}
       </div>
+      <AdSlot place="main" style={{ marginTop: 16 }} />
     </ScreenPage>
   );
 }

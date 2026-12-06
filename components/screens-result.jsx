@@ -51,6 +51,7 @@ function ResultScreen({ result, account, saved, best, earned, onAgain, onMain })
         </div>
         <PrimaryButton onClick={onAgain}>다시 하기</PrimaryButton>
         <PrimaryButton variant="secondary" onClick={onMain}>메인으로</PrimaryButton>
+        <AdSlot place="result" style={{ marginTop: 16 }} />
       </ScreenPage>
     );
   }
@@ -77,6 +78,7 @@ function ResultScreen({ result, account, saved, best, earned, onAgain, onMain })
       <div style={{ ...RS_CARD, padding: '12px 20px', textAlign: 'center' }}><RS_Earned earned={earned} /></div>
       <PrimaryButton onClick={onAgain}>다시 하기</PrimaryButton>
       <PrimaryButton variant="secondary" onClick={onMain}>메인으로</PrimaryButton>
+      <AdSlot place="result" style={{ marginTop: 16 }} />
     </ScreenPage>
   );
 }
@@ -162,6 +164,7 @@ function MultiResultScreen({ room, userId, roomId, chat = [], displayName, onRem
             ? <PrimaryButton onClick={rematch} disabled={busy}>다시 하기</PrimaryButton>
             : <p style={{ ...RS_LINE, textAlign: 'center', margin: '4px 0' }}>방장이 다시 시작하기를 기다리는 중</p>}
           <PrimaryButton variant="secondary" onClick={onLeave}>나가기</PrimaryButton>
+          <AdSlot place="result" style={{ marginTop: 16 }} />
         </div>
         <RoomChat roomId={roomId} userId={userId} displayName={displayName} messages={chat} style={{ width: 'min(320px, 100%)', height: 360 }} />
       </div>
