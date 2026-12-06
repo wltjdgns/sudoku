@@ -29,6 +29,8 @@ function App() {
   }, []);
 
   const leaveGuarded = screen === 'game' || !!roomId;
+  const inPlay = screen === 'game' || !!(roomId && room && room.status === 'playing');
+  React.useEffect(() => { GameHub.setPlaying(inPlay); }, [inPlay]);
   React.useEffect(() => {
     if (!leaveGuarded) return;
     const confirmLeave = e => { e.preventDefault(); e.returnValue = ''; };
