@@ -7,6 +7,8 @@
     { id: 'sudoku', name: '스도쿠', path: '/sudoku/', blurb: '혼자 풀거나 친구와 겨루기' },
     { id: 'nonogram', name: '노노그램', path: '/nonogram/', blurb: '숫자 단서로 칸 칠하기' },
     { id: 'slitherlink', name: '슬리더링크', path: '/slitherlink/', blurb: '선을 이어 하나의 고리 만들기' },
+    { id: 'minesweeper', name: '지뢰찾기', path: '/minesweeper/', blurb: '찍을 일 없는 지뢰찾기' },
+    { id: 'hashi', name: '다리 놓기', path: '/hashi/', blurb: '섬과 섬을 다리로 잇기' },
     { id: 'colorstop', name: '색깔 정류장', path: '/colorstop/', blurb: '색이 맞는 마차에 태우기' },
     { id: 'mergedrop', name: '행성 합치기', path: '/mergedrop/', blurb: '떨어뜨려 같은 것끼리 합치기' },
     { id: 'solitaire', name: '솔리테어', path: '/solitaire/', blurb: '모든 판이 풀리는 카드 놀이' },
